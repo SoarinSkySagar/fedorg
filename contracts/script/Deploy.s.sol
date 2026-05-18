@@ -17,15 +17,14 @@ import {GVT} from "../src/tokens/GVT.sol";
 contract Deploy is Script {
     /// @notice Deploys FLT, GVT, ModelRegistry, StakingPool, VerificationOracle, and RewardDistributor.
     function run() external {
-        uint256 deployerPrivateKey = vm.envUint("DEPLOYER_PRIVATE_KEY");
-        address deployer = vm.addr(deployerPrivateKey);
-        address aggregator = vm.envAddress("AGGREGATOR_ADDRESS");
+        address deployer = vm.envOr("DEPLOYER_ADDRESS", msg.sender);
+        address aggregator = vm.envOr("AGGREGATOR_ADDRESS", msg.sender);
         require(aggregator != address(0), "AGGREGATOR_ADDRESS is zero");
         address[] memory bootstrapRecipients = vm.envOr("BOOTSTRAP_RECIPIENTS", ",", new address[](0));
         uint256 bootstrapAmount = vm.envOr("BOOTSTRAP_AMOUNT", uint256(0));
         uint256 deploymentBlock = block.number + 1;
 
-        vm.startBroadcast(deployerPrivateKey);
+        vm.startBroadcast();
 
         FLT flt = new FLT(deployer);
         GVT gvt = new GVT(deployer);

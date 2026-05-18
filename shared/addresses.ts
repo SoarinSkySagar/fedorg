@@ -17,7 +17,6 @@ export type Deployment = {
   aggregator?: string;
   bootstrapAmount?: string | number;
 } & Record<ContractName, string>;
-};
 
 export const deployments: Record<number, Deployment> = {
   31337: deployment31337 as Deployment,
