@@ -7,16 +7,43 @@ name = "onchain_fl_server"
 version = "0.1.0"
 description = "Off-chain aggregator server for the Onchain Federated Learning Framework."
 requires-python = ">=3.11,<3.12"
-dependencies = []
+dependencies = [
+    "fastapi>=0.115,<1.0",
+    "uvicorn[standard]>=0.32,<1.0",
+    "sqlalchemy[asyncio]>=2.0,<3.0",
+    "asyncpg>=0.30,<1.0",
+    "alembic>=1.14,<2.0",
+    "pydantic>=2.10,<3.0",
+    "pydantic-settings>=2.7,<3.0",
+    "structlog>=25.1,<26.0",
+    "aiohttp>=3.11,<4.0",
+    "web3>=7.7,<8.0",
+    "eth-account>=0.13,<1.0",
+    "flwr>=1.13,<2.0",
+    "torch>=2.4,<3.0",
+    "scipy>=1.14,<2.0",
+    "numpy>=1.26,<3.0",
+    "python-jose[cryptography]>=3.3,<4.0",
+    "httpx>=0.28,<1.0",
+    "python-multipart>=0.0.20,<1.0",
+    "aiofiles>=24.1,<25.0",
+]
 
 [project.optional-dependencies]
 dev = [
-    "pytest>=8.0,<9.0",
-    "pytest-asyncio>=0.23,<0.24",
-    "pytest-cov>=5.0,<6.0",
-    "ruff>=0.6,<0.7",
-    "mypy>=1.11,<2.0",
-    "black>=24.8,<25.0",
+    "pytest>=8.3,<9.0",
+    "pytest-asyncio>=0.24,<1.0",
+    "pytest-cov>=6.0,<7.0",
+    "pytest-httpx>=0.34,<1.0",
+    "ruff>=0.8,<1.0",
+    "mypy>=1.13,<2.0",
+    "black>=24.10,<25.0",
+    "testcontainers[postgres]>=4.9,<5.0",
+    "hypothesis>=6.123,<7.0",
+    "types-aiofiles>=24.1,<25.0",
+    "types-python-jose>=3.3,<4.0",
+    "anyio[trio]>=4.7,<5.0",
+    "aioresponses>=0.7,<1.0",
 ]
 
 [tool.setuptools.packages.find]
@@ -25,16 +52,23 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+asyncio_mode = "auto"
+markers = [
+    "integration: marks tests as integration tests (require real services)",
+    "slow: marks tests as slow (may take >10s)",
+]
 
 [tool.ruff]
 line-length = 100
 target-version = "py311"
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "N", "UP", "ANN", "B", "A", "C4", "PT", "RET", "SIM"]
+select = ["E", "F", "W", "I", "N", "UP", "B", "C4", "RET", "SIM"]
+ignore = ["E501"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/test_smoke.py" = ["ANN201", "F401"]
+"tests/*" = ["ANN", "S101"]
+"alembic/*" = ["ANN", "INP001"]
 
 [tool.black]
 line-length = 100
@@ -44,3 +78,17 @@ target-version = ["py311"]
 python_version = "3.11"
 strict = true
 files = ["src"]
+exclude = ["alembic/"]
+
+[[tool.mypy.overrides]]
+module = [
+    "flwr.*",
+    "web3.*",
+    "eth_account.*",
+    "aiohttp.*",
+    "scipy.*",
+    "alembic.*",
+    "asyncpg.*",
+    "jose.*",
+]
+ignore_missing_imports = true
