@@ -2,6 +2,7 @@
 
 import { useEffect } from "react"
 import { Button } from "@/components/ui/button"
+import { reportError } from "@/lib/telemetry"
 
 export default function ErrorPage({
   error,
@@ -11,7 +12,7 @@ export default function ErrorPage({
   reset: () => void
 }) {
   useEffect(() => {
-    console.error("[error boundary]", error)
+    reportError(error, "root")
   }, [error])
 
   return (

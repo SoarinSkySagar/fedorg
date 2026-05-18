@@ -29,6 +29,7 @@ import { Label } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Loader2, AlertCircle, Download, Play } from "lucide-react"
+import { toast } from "sonner"
 
 const IPFS_GATEWAY =
   process.env.NEXT_PUBLIC_IPFS_GATEWAY ?? "https://ipfs.io/ipfs"
@@ -68,11 +69,50 @@ export default function OwnerModelManagePage({
   const [submitting, setSubmitting] = useState(false)
   const [txError, setTxError] = useState<string | null>(null)
   const [roundStarted, setRoundStarted] = useState(false)
+  const [downloadProgress, setDownloadProgress] = useState<number | null>(null)
 
   const { data: rounds, isLoading: loadingRounds } = useQuery({
     queryKey: ["model-rounds", id],
     queryFn: () => getModelRounds(id),
   })
+
+  async function handleDownload(cid: string) {
+    const url = `${IPFS_GATEWAY}/${cid}`
+    setDownloadProgress(0)
+    try {
+      const response = await fetch(url)
+      if (!response.ok || !response.body) throw new Error(`HTTP ${response.status}`)
+
+      const contentLength = response.headers.get("content-length")
+      const total = contentLength ? parseInt(contentLength, 10) : 0
+      const reader = response.body.getReader()
+      const chunks: Uint8Array<ArrayBuffer>[] = []
+      let loaded = 0
+
+      while (true) {
+        const { done, value } = await reader.read()
+        if (done) break
+        chunks.push(value)
+        loaded += value.length
+        if (total > 0) setDownloadProgress(Math.round((loaded / total) * 100))
+      }
+
+      const blob = new Blob(chunks as BlobPart[])
+      const a = document.createElement("a")
+      a.href = URL.createObjectURL(blob)
+      a.download = `model-${id}-latest.bin`
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+      URL.revokeObjectURL(a.href)
+      toast.success("Model downloaded successfully")
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err)
+      toast.error("Download failed", { description: msg })
+    } finally {
+      setDownloadProgress(null)
+    }
+  }
 
   const {
     register,
@@ -131,16 +171,22 @@ export default function OwnerModelManagePage({
           </p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" asChild>
-            <a
-              href={`${IPFS_GATEWAY}/placeholder`}
-              target="_blank"
-              rel="noopener noreferrer"
-              download
-            >
-              <Download className="mr-2 size-4" />
-              Download latest model
-            </a>
+          <Button
+            variant="outline"
+            disabled={downloadProgress !== null}
+            onClick={() => handleDownload("placeholder")}
+          >
+            {downloadProgress !== null ? (
+              <>
+                <Loader2 className="mr-2 size-4 animate-spin" />
+                {downloadProgress}%
+              </>
+            ) : (
+              <>
+                <Download className="mr-2 size-4" />
+                Download latest model
+              </>
+            )}
           </Button>
           <Button onClick={() => setDialogOpen(true)}>
             <Play className="mr-2 size-4" />

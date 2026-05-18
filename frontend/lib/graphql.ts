@@ -28,12 +28,22 @@ export type ActivityEvent = {
   txHash?: string
 }
 
+export type ModelDetail = {
+  id: string
+  owner: string
+  metricKind: string
+  currentRound: number
+  active: boolean
+  createdAt: number
+}
+
 export type Round = {
   id: string
   roundNumber: number
   participants: number
   userStatus: "participated" | "not_joined" | "slashed" | null
   timestamp: number
+  gasUsed: string | null
 }
 
 export type Participant = {
@@ -270,12 +280,52 @@ export async function getRecentActivity(
   }
 }
 
+export async function getModel(modelId: string): Promise<ModelDetail | null> {
+  try {
+    const query = gql`
+      query GetModel($id: BigInt!) {
+        model(id: $id) {
+          id
+          owner
+          metricKind
+          currentRound
+          active
+          createdAt
+        }
+      }
+    `
+    const data = await client.request<{
+      model: {
+        id: string
+        owner: string
+        metricKind: string
+        currentRound: number
+        active: boolean
+        createdAt: number
+      } | null
+    }>(query, { id: modelId })
+
+    if (!data.model) return null
+    return {
+      id: data.model.id,
+      owner: data.model.owner,
+      metricKind: data.model.metricKind,
+      currentRound: data.model.currentRound,
+      active: data.model.active,
+      createdAt: Number(data.model.createdAt),
+    }
+  } catch (e) {
+    console.warn("[graphql] getModel failed", e)
+    return null
+  }
+}
+
 export async function getModelRounds(modelId: string): Promise<Round[]> {
   try {
     const query = gql`
-      query ModelRounds($modelId: String!) {
+      query ModelRounds($modelId: BigInt!) {
         rounds(
-          where: { model: { id: $modelId } }
+          where: { modelId: $modelId }
           orderBy: "roundNumber"
           orderDirection: "desc"
         ) {
@@ -283,7 +333,8 @@ export async function getModelRounds(modelId: string): Promise<Round[]> {
             id
             roundNumber
             participantCount
-            startedAt
+            timestamp
+            gasUsed
           }
         }
       }
@@ -294,17 +345,19 @@ export async function getModelRounds(modelId: string): Promise<Round[]> {
           id: string
           roundNumber: number
           participantCount: number
-          startedAt: number
+          timestamp: number
+          gasUsed: string
         }>
       }
     }>(query, { modelId })
 
     return data.rounds.items.map((r) => ({
       id: r.id,
-      roundNumber: r.roundNumber,
+      roundNumber: Number(r.roundNumber),
       participants: r.participantCount,
       userStatus: null,
-      timestamp: r.startedAt,
+      timestamp: Number(r.timestamp),
+      gasUsed: r.gasUsed ?? null,
     }))
   } catch (e) {
     console.warn("[graphql] getModelRounds failed, using mock", e)

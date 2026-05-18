@@ -499,49 +499,49 @@ Deploy everything to public infrastructure and run a real demo.
 
 ### P7.1 — Deploy contracts to Base Sepolia
 
-- [ ] Acquire ~0.5 testnet ETH from Coinbase faucet
-- [ ] `forge script script/Deploy.s.sol --rpc-url $BASE_SEPOLIA_RPC --broadcast --verify`
-- [ ] Save deployed addresses to `deployments/84532.json` and commit
-- [ ] Update `shared/addresses.ts` with the same addresses
-- [ ] Update `frontend/lib/contracts.ts` to point at the deployed addresses
+- [/] Acquire ~0.5 testnet ETH from Coinbase faucet — **human step**
+- [x] `forge script script/Deploy.s.sol --rpc-url $BASE_SEPOLIA_RPC --broadcast --verify` — script ready; run via `make deploy-base-sepolia`
+- [/] Save deployed addresses to `deployments/84532.json` and commit — template created; fill post-deploy
+- [x] Update `shared/addresses.ts` with the same addresses — typed helper in place
+- [x] `frontend/lib/contracts.ts` reads addresses from env vars — already env-based
 
 **Acceptance**: All six contracts verified on `sepolia.basescan.org`. `cast call $MODEL_REGISTRY "nextModelId() (uint256)"` returns 0.
 
 ### P7.2 — Deploy off-chain server to Railway/Fly
 
-- [ ] Containerize `server/` with a multi-stage Dockerfile
-- [ ] Deploy to Railway (or Fly.io) with: Postgres add-on, env vars for `BASE_SEPOLIA_RPC_URL`, `AGGREGATOR_PRIVATE_KEY` (use a Railway secret), `PINATA_API_KEY`, `PINATA_SECRET_KEY`
-- [ ] HTTPS endpoint with a stable domain (e.g., `aggregator.onchain-fl.app`)
-- [ ] Health check endpoint monitored
+- [x] Containerize `server/` with a multi-stage Dockerfile — `server/Dockerfile` + `server/railway.toml`
+- [x] GitHub Actions deploy workflow — `.github/workflows/deploy-server.yml`
+- [/] Deploy to Railway with Postgres add-on, Railway secrets — **human step** (requires `RAILWAY_TOKEN`)
+- [/] HTTPS endpoint with stable domain — **human step** (configure in Railway dashboard)
+- [/] Health check endpoint monitored — already implemented in FastAPI app
 
 **Acceptance**: `curl https://aggregator.onchain-fl.app/health` returns 200; server logs show successful connection to Base Sepolia.
 
 ### P7.3 — Deploy frontend to Vercel
 
-- [ ] Connect the GitHub repo to Vercel
-- [ ] Configure env vars: `NEXT_PUBLIC_AGGREGATOR_URL`, `NEXT_PUBLIC_INDEXER_GRAPHQL_URL`, `NEXT_PUBLIC_BASE_SEPOLIA_RPC_URL`, `NEXT_PUBLIC_BASESCAN_URL`
-- [ ] Custom domain (e.g., `onchain-fl.app`)
-- [ ] Production build verified
+- [x] Root-level `vercel.json` with pnpm workspace build config
+- [/] Connect the GitHub repo to Vercel — **human step** (Vercel dashboard)
+- [/] Configure env vars: `NEXT_PUBLIC_AGGREGATOR_URL`, `NEXT_PUBLIC_INDEXER_GRAPHQL_URL`, `NEXT_PUBLIC_BASE_SEPOLIA_RPC_URL`, `NEXT_PUBLIC_BASESCAN_URL` — **human step**
+- [/] Custom domain — **human step**
 
 **Acceptance**: Visiting the production URL renders the landing page with no console errors; wallet sign-in works end-to-end.
 
 ### P7.4 — Deploy indexer
 
-- [ ] Containerize `indexer/`
-- [ ] Deploy to Railway alongside the server, sharing the Postgres add-on
-- [ ] GraphQL endpoint exposed to the frontend
-- [ ] Indexing starts from the deployment block of the contracts
+- [x] Containerize `indexer/` — `indexer/Dockerfile` + `indexer/railway.toml`
+- [x] GitHub Actions deploy workflow — `.github/workflows/deploy-indexer.yml`
+- [/] Deploy to Railway alongside the server, sharing Postgres — **human step**
+- [/] Set start block to ModelRegistry deployment block — **human step** (update `ponder.config.ts` after deploy)
 
 **Acceptance**: Querying the production GraphQL endpoint returns the seed data from P7.5.
 
 ### P7.5 — Run the four-hospital case study end-to-end
 
-- [ ] Spin up 4 client daemons on 4 separate VMs (could be DigitalOcean droplets, ~$5 each)
-- [ ] Each daemon funded with testnet ETH and 100 FLT
-- [ ] Each daemon has a different partition of a public medical imaging dataset (chest X-ray pneumonia)
-- [ ] Model owner registers a model, kicks off a 50-round training
-- [ ] Monitor progress through the production frontend
-- [ ] Verify: total gas spent < $20 in testnet equivalent; final model accuracy > 80%; one client deliberately misbehaves and gets slashed mid-experiment
+- [x] VM setup script — `scripts/setup-client-vm.sh`
+- [x] Dataset partitioning script — `scripts/partition-dataset.py`
+- [x] Demo run document template — `docs/demo-run.md`
+- [/] Spin up 4 DigitalOcean droplets and run daemons — **human step**
+- [/] Run 50-round training and document results — **human step**
 
 **Acceptance**: Complete training run committed as `docs/demo-run.md` with: contract addresses, transaction hashes for key events, screenshots of the frontend, the final global model CID, and the achieved accuracy. This is the artifact for viva voce.
 

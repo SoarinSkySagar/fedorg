@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { SignInGate } from "@/components/wallet/sign-in-gate"
 import { Skeleton } from "@/components/ui/skeleton"
+import { ThemeToggle } from "@/components/ui/theme-toggle"
 import { ShieldCheck, Cpu, Zap } from "lucide-react"
 
 const FEATURES = [
@@ -54,6 +55,13 @@ export default function LandingPage() {
           >
             Security
           </Link>
+          <Link
+            href="/docs"
+            className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+          >
+            Docs
+          </Link>
+          <ThemeToggle />
           <Suspense fallback={<Skeleton className="h-9 w-24 rounded-md" />}>
             <SignInGate />
           </Suspense>

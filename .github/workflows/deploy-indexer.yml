@@ -1,0 +1,27 @@
+name: Deploy Indexer to Railway
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "indexer/**"
+      - ".github/workflows/deploy-indexer.yml"
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    name: Deploy Ponder indexer
+    runs-on: ubuntu-latest
+    environment: production
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Railway CLI
+        run: npm install -g @railway/cli
+
+      - name: Deploy to Railway
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+        run: railway up --service ponder-indexer --detach
+        working-directory: indexer

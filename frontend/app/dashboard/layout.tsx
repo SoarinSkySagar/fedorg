@@ -12,6 +12,7 @@ import {
   List,
 } from "lucide-react"
 import { AccountPill } from "@/components/wallet/account-pill"
+import { ThemeToggle } from "@/components/ui/theme-toggle"
 import { cn } from "@/lib/utils"
 
 type NavItem = {
@@ -91,7 +92,10 @@ export default function DashboardLayout({
           </Link>
           <div className="hidden md:block" />
 
-          <AccountPill />
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <AccountPill />
+          </div>
         </header>
 
         {/* Page content */}

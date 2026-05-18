@@ -1,9 +1,10 @@
 "use client"
 
-import { use, useEffect, useRef } from "react"
-import { useQuery } from "@tanstack/react-query"
+import { use, useEffect, useRef, useState, useCallback } from "react"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useAccount } from "wagmi"
 import { getRoundStatus, getRoundParticipants } from "@/lib/graphql"
+import { subscribeToRoundUpdates, subscribeToParticipationUpdates } from "@/lib/subscriptions"
 import { PhaseStepper } from "@/components/rounds/phase-stepper"
 import {
   Card,
@@ -22,6 +23,10 @@ import {
 } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
+import { toast } from "sonner"
+import { ExternalLink } from "lucide-react"
+
+const BASESCAN = process.env.NEXT_PUBLIC_BASESCAN_URL ?? "https://sepolia.basescan.org"
 
 function shortenAddr(addr: string) {
   return `${addr.slice(0, 6)}…${addr.slice(-4)}`
@@ -37,6 +42,30 @@ const STATUS_VARIANT: Record<
   slashed: "destructive",
 }
 
+// CountUp: animates a number from 0 to target over `duration` ms
+function useCountUp(target: number, duration = 1200, active = true) {
+  const [value, setValue] = useState(0)
+  useEffect(() => {
+    if (!active || target === 0) {
+      setValue(target)
+      return
+    }
+    let start: number | null = null
+    let frame: number
+    const step = (ts: number) => {
+      if (!start) start = ts
+      const progress = Math.min((ts - start) / duration, 1)
+      // ease-out cubic
+      const eased = 1 - Math.pow(1 - progress, 3)
+      setValue(eased * target)
+      if (progress < 1) frame = requestAnimationFrame(step)
+    }
+    frame = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(frame)
+  }, [target, duration, active])
+  return value
+}
+
 export default function RoundMonitorPage({
   params,
 }: {
@@ -44,33 +73,94 @@ export default function RoundMonitorPage({
 }) {
   const { roundId } = use(params)
   const { address } = useAccount()
+  const queryClient = useQueryClient()
   const confettiFired = useRef(false)
+  const toastShown = useRef(false)
 
   const { data: roundStatus, isLoading: loadingStatus } = useQuery({
     queryKey: ["round-status", roundId],
     queryFn: () => getRoundStatus(roundId),
-    refetchInterval: 5000,
+    // polling fallback — WS subscription overrides this in practice
+    refetchInterval: (query) => (query.state.data?.completed ? false : 5000),
   })
 
   const { data: participants, isLoading: loadingParticipants } = useQuery({
     queryKey: ["round-participants", roundId],
     queryFn: () => getRoundParticipants(roundId),
-    refetchInterval: 5000,
+    // spec: 2s polling is acceptable for participant table
+    refetchInterval: (query) => (query.state.data ? 2000 : false),
   })
 
-  // Fire confetti when round completes
+  // WebSocket subscription — overrides polling for round state changes
+  const handleRoundUpdate = useCallback(
+    (data: { phase?: number; completed?: boolean; totalRewardAmount?: string | null }) => {
+      queryClient.setQueryData(
+        ["round-status", roundId],
+        (old: typeof roundStatus) => {
+          if (!old) return old
+          return {
+            ...old,
+            phase: data.phase ?? old.phase,
+            completed: data.completed ?? old.completed,
+            fltEarned:
+              data.totalRewardAmount != null
+                ? (Number(data.totalRewardAmount) / 1e18).toFixed(2)
+                : old.fltEarned,
+          }
+        }
+      )
+    },
+    [queryClient, roundId]
+  )
+
+  const refreshParticipants = useCallback(() => {
+    queryClient.invalidateQueries({ queryKey: ["round-participants", roundId] })
+  }, [queryClient, roundId])
+
   useEffect(() => {
-    if (roundStatus?.completed && !confettiFired.current) {
+    const unsubRound = subscribeToRoundUpdates(roundId, handleRoundUpdate, (err) =>
+      console.warn("[ws] round subscription error, falling back to polling", err)
+    )
+    const unsubPart = subscribeToParticipationUpdates(roundId, refreshParticipants, (err) =>
+      console.warn("[ws] participation subscription error", err)
+    )
+    return () => {
+      unsubRound()
+      unsubPart()
+    }
+  }, [roundId, handleRoundUpdate, refreshParticipants])
+
+  // Confetti + toast on round completion
+  useEffect(() => {
+    if (!roundStatus?.completed) return
+    if (!confettiFired.current) {
       confettiFired.current = true
       import("canvas-confetti").then((m) => {
         m.default({ particleCount: 150, spread: 70, origin: { y: 0.6 } })
       })
     }
-  }, [roundStatus?.completed])
+    if (!toastShown.current) {
+      toastShown.current = true
+      const flt = roundStatus.fltEarned
+      if (flt && parseFloat(flt) > 0) {
+        toast.success(`Round complete! You earned ${flt} FLT`, {
+          description: "Rewards have been distributed to your wallet.",
+          duration: 8000,
+        })
+      } else {
+        toast.success("Round complete!", {
+          description: "Training has finished and rewards are being distributed.",
+          duration: 5000,
+        })
+      }
+    }
+  }, [roundStatus?.completed, roundStatus?.fltEarned])
+
+  const fltAmount = parseFloat(roundStatus?.fltEarned ?? "0")
+  const animatedFlt = useCountUp(fltAmount, 1400, roundStatus?.completed === true)
 
   const userParticipant = participants?.find(
-    (p) =>
-      address && p.address.toLowerCase() === address.toLowerCase()
+    (p) => address && p.address.toLowerCase() === address.toLowerCase()
   )
 
   return (
@@ -78,11 +168,11 @@ export default function RoundMonitorPage({
       <div>
         <h1 className="text-2xl font-semibold">Round #{roundId.slice(0, 8)}</h1>
         <p className="text-sm text-muted-foreground">
-          Live round monitor — updates every 5 seconds
+          Live monitor — WebSocket-driven, polling every 2 s
         </p>
       </div>
 
-      {/* Phase stepper */}
+      {/* Phase stepper — centerpiece */}
       <Card>
         <CardHeader>
           <CardTitle>Round progress</CardTitle>
@@ -100,7 +190,7 @@ export default function RoundMonitorPage({
         </CardContent>
       </Card>
 
-      {/* Round complete card */}
+      {/* Round complete card with CountUp */}
       {roundStatus?.completed && (
         <Card className="border-green-500 bg-green-50 dark:bg-green-950/30">
           <CardHeader>
@@ -108,11 +198,35 @@ export default function RoundMonitorPage({
               Round complete!
             </CardTitle>
             <CardDescription>
-              {roundStatus.fltEarned
-                ? `You earned ${roundStatus.fltEarned} FLT for your contribution.`
-                : "Training has finished and rewards are being distributed."}
+              {fltAmount > 0 ? (
+                <>
+                  You earned{" "}
+                  <span className="text-xl font-bold tabular-nums text-green-700 dark:text-green-300">
+                    {animatedFlt.toFixed(2)}
+                  </span>{" "}
+                  FLT for your contribution.
+                  {roundStatus.fltEarned && (
+                    <> &nbsp;</>
+                  )}
+                </>
+              ) : (
+                "Training has finished and rewards are being distributed."
+              )}
             </CardDescription>
           </CardHeader>
+          {roundStatus.fltEarned && (
+            <CardContent>
+              <a
+                href={`${BASESCAN}/address/${address}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-1 text-sm text-green-600 hover:underline"
+              >
+                View on Basescan
+                <ExternalLink className="size-3" aria-hidden />
+              </a>
+            </CardContent>
+          )}
         </Card>
       )}
 
@@ -144,6 +258,9 @@ export default function RoundMonitorPage({
       <Card>
         <CardHeader>
           <CardTitle>Participants</CardTitle>
+          <CardDescription>
+            Updates in real time — refreshes every 2 seconds
+          </CardDescription>
         </CardHeader>
         <CardContent>
           {loadingParticipants ? (
@@ -163,6 +280,7 @@ export default function RoundMonitorPage({
                   <TableHead>Account</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Proof of training</TableHead>
+                  <TableHead>Last updated</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -180,9 +298,7 @@ export default function RoundMonitorPage({
                         )}
                     </TableCell>
                     <TableCell>
-                      <Badge
-                        variant={STATUS_VARIANT[p.status] ?? "outline"}
-                      >
+                      <Badge variant={STATUS_VARIANT[p.status] ?? "outline"}>
                         {p.status.charAt(0).toUpperCase() + p.status.slice(1)}
                       </Badge>
                     </TableCell>
@@ -192,6 +308,9 @@ export default function RoundMonitorPage({
                       ) : (
                         <Badge variant="outline">Pending</Badge>
                       )}
+                    </TableCell>
+                    <TableCell className="text-muted-foreground text-xs">
+                      —
                     </TableCell>
                   </TableRow>
                 ))}
