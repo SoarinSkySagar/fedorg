@@ -151,6 +151,18 @@ If any command fails, fix it before pushing. The CI runs the same commands; fail
 - Tailwind utility classes, no custom CSS files except `globals.css`
 - shadcn primitives in `components/ui/`; never modify them in place — wrap and extend in `components/blocks/` instead
 
+### Ponder indexer
+
+- Ponder version is `^0.16.x`. The public API surface is: `onchainTable`, `onchainView`, `onchainEnum`, `primaryKey`, `hex`, `bigint` from `ponder`; standard Drizzle column builders (`text`, `boolean`, `integer`, `timestamp`, …) also re-exported from `ponder`.
+- **ABI imports**: always create a `abis/<ContractName>.ts` that re-exports the raw JSON `as const` — e.g. `export const ModelRegistryAbi = [...] as const;`. Importing `.json` directly gives `string` types that don't satisfy viem's `Abi` and break codegen.
+- **Composite primary keys**: use `primaryKey({ columns: [table.col1, table.col2] })` as the third argument to `onchainTable`. The `db.find`, `db.update`, and `db.delete` APIs all accept an object keyed by the composite column names: `db.update(Table, { col1: "…", col2: "0x…" }).set(…)`.
+- **Idempotency**: every `db.insert(…).values(…)` in a handler must end with `.onConflictDoNothing()` or `.onConflictDoUpdate(…)`. Re-indexing from block 0 must produce identical state.
+- **Transaction receipts**: set `includeTransactionReceipts: true` on a contract in `ponder.config.ts` to access `event.transactionReceipt.gasUsed` in its handlers. Only enable this for contracts where you actually need receipt data (it doubles RPC calls).
+- **View calls in handlers**: use `context.client.readContract({ abi, address, functionName })` to read contract state at the current block. This is synchronous from the handler's perspective — Ponder caches the result.
+- **Derived SQL views**: Ponder's `graphql()` middleware cannot be extended with custom resolvers. Define derived views as SQL (`CREATE OR REPLACE VIEW`) in `indexer/migrations/` and expose them via Hono REST endpoints using `db.execute(sql\`SELECT …\`)`. Do not define them in `ponder.schema.ts` with `onchainView` — Ponder will try to CREATE the view itself, conflicting with the migration.
+- **CORS**: add Hono's `cors()` middleware in `src/api/index.ts`. Ponder's built-in server already has `origin: "*"` but the exported Hono app in `src/api/index.ts` overrides it — set `ALLOWED_ORIGINS` env var to control per-environment.
+- **PoT round resolution**: `VerificationOracle.commitPoT(round, hash)` takes a per-model round counter, not a globally unique ID. When indexing PoT events, query `Participation` with `LIKE '%-${round}'` on `roundId`. This works for single-model scenarios; if the system grows to support simultaneous multi-model rounds with the same counter value, the oracle contract will need to accept `(modelId, roundId)` instead.
+
 ### Frontend UX rules (these are non-negotiable)
 
 - Never say "wallet" in user-facing copy; say "account" or "sign-in"
