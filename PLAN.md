@@ -201,74 +201,62 @@ Design reference: `docs/architecture.md` §4, `docs/pot-protocol.md`.
 
 ### P3.1 — FastAPI app skeleton + Postgres schema
 
-- [ ] `src/api/app.py`: FastAPI app with health endpoint, CORS, request logging
-- [ ] `src/api/routes/`: stub routers for `/rounds`, `/submissions`, `/models`
-- [ ] Pydantic v2 schemas in `src/models/schemas.py`
-- [ ] SQLAlchemy 2.x models in `src/models/db.py` for: `Round`, `Submission`, `AggregatorJob`
-- [ ] Alembic migrations set up; first migration creates the three tables
-- [ ] `pytest` fixtures for an ephemeral test database
+- [x] `src/api/app.py`: FastAPI app with health endpoint, CORS, request logging
+- [x] `src/api/routes/`: stub routers for `/rounds`, `/submissions`, `/models`
+- [x] Pydantic v2 schemas in `src/models/schemas.py`
+- [x] SQLAlchemy 2.x models in `src/models/db.py` for: `Round`, `Submission`, `AggregatorJob`
+- [x] Alembic migrations set up; first migration creates the three tables
+- [x] `pytest` fixtures for an ephemeral test database
 
 **Acceptance**: `pytest tests/test_api_health.py` and `pytest tests/test_db_migrations.py` pass.
 
 ### P3.2 — IPFS client wrapper
 
-- [ ] `src/ipfs/pinata.py`: async `IPFSManager` class with `upload(bytes) -> str` (returns CID) and `retrieve(cid: str) -> bytes`
-- [ ] Uses `aiohttp` for async HTTP; reads `PINATA_API_KEY` and `PINATA_SECRET_KEY` from env
-- [ ] Retries with exponential backoff (3 attempts) on transient network errors
-- [ ] Unit tests using `pytest-httpx` to mock Pinata API responses
+- [x] `src/ipfs/pinata.py`: async `IPFSManager` class with `upload(bytes) -> str` (returns CID) and `retrieve(cid: str) -> bytes`
+- [x] Uses `aiohttp` for async HTTP; reads `PINATA_API_KEY` and `PINATA_SECRET_KEY` from env
+- [x] Retries with exponential backoff (3 attempts) on transient network errors
+- [x] Unit tests using `aioresponses` to mock Pinata API responses
 
 **Acceptance**: `pytest tests/test_ipfs.py` passes; integration test against real Pinata is gated behind `PINATA_INTEGRATION=1`.
 
 ### P3.3 — On-chain bridge
 
-- [ ] `src/chain/contracts.py`: web3.py contract wrappers for all six contracts, ABIs loaded from `shared/abis/`
-- [ ] `src/chain/aggregator_wallet.py`: signs round-summary transactions using a private key from `AGGREGATOR_PRIVATE_KEY` env var; never logs the key
-- [ ] `src/chain/events.py`: event listener that subscribes to `PoTCommitted` events and pushes them to a Postgres queue
-- [ ] Helper functions: `commit_round(model_id, cid, participants, sizes) -> tx_hash`, `confirm_valid(round, client) -> tx_hash`, `report_invalid(round, client, reason) -> tx_hash`
-- [ ] All chain interactions are idempotent — re-running after a transaction succeeds is a no-op
+- [x] `src/chain/contracts.py`: web3.py contract wrappers for all six contracts, ABIs loaded from `shared/abis/`
+- [x] `src/chain/aggregator_wallet.py`: signs round-summary transactions using a private key from `AGGREGATOR_PRIVATE_KEY` env var; never logs the key
+- [x] `src/chain/event_listener.py`: event listener that subscribes to `PoTCommitted` events and pushes them to a Postgres queue
+- [x] Helper functions: `commit_round(model_id, cid, participants, sizes) -> tx_hash`, `confirm_pot_valid(round, client) -> tx_hash`, `report_pot_invalid(round, client, reason) -> tx_hash`
+- [x] All chain interactions are idempotent — re-running after a transaction succeeds is a no-op
 
 **Acceptance**: `pytest tests/test_chain.py` passes (against local Anvil); integration test asserts a full event round-trip.
 
 ### P3.4 — Proof-of-Training verification logic
 
-- [ ] `src/pot/verifier.py`:
-  - `verify_commitment(client_log: dict, nonce: bytes, on_chain_hash: bytes) -> bool` — recomputes SHA-256(log || nonce) and compares
-  - `passes_stat_checks(log: list[LogEntry], state_dict_delta: dict, dataset_size: int) -> tuple[bool, str]` — implements the four checks from `docs/pot-protocol.md`:
-    1. Loss decreasing trend (Spearman correlation between batch index and loss; must be negative with p < 0.05)
-    2. Final loss below dataset-size-scaled threshold
-    3. Non-zero parameter delta in ≥ 5% of dimensions
-    4. Parameter delta not concentrated in any single layer (max layer norm share < 50%)
-  - Returns `(passed: bool, reason: str)` — the reason string is what gets logged on-chain on rejection
-- [ ] Unit tests covering each check independently and in combination
-- [ ] Synthetic fixtures: an honest training log, a lazy-client log (no learning), a backdoor-poisoned log (concentrated delta in final layer)
+- [x] `src/pot/verifier.py`: verify() runs all five checks and returns VerificationResult
+- [x] `src/pot/checks.py`: four pure-function checks (loss trend, final loss, delta density, delta concentration)
+- [x] `src/pot/canonical.py`: canonical JSON serialization (sort keys, no whitespace, UTF-8)
+- [x] `src/pot/schemas.py`: LogEntry, TrainingLog, VerificationResult Pydantic models
+- [x] Unit tests covering each check independently and in combination
+- [x] Synthetic fixtures: honest, lazy, and poisoning training logs
 
 **Acceptance**: `pytest tests/test_pot.py -v` passes with ≥ 12 distinct test cases. Coverage on `pot/` ≥ 95%.
 
 ### P3.5 — Flower server strategy
 
-- [ ] `src/flower/strategy.py`: subclass of `flwr.server.strategy.FedAvg` named `PoTFedAvg`
-- [ ] Override `aggregate_fit` to:
-  1. For each `FitRes` received, look up the corresponding on-chain PoT commitment
-  2. Verify the commitment matches the submitted log
-  3. Run the statistical checks from P3.4
-  4. If checks fail, call `VerificationOracle.reportInvalid` (which slashes via the on-chain bridge)
-  5. If checks pass, call `VerificationOracle.confirmValid`
-  6. Run vanilla FedAvg aggregation on surviving submissions
-  7. Upload aggregated state dict to IPFS, get CID
-  8. Call `ModelRegistry.commitRound(modelId, cid, participants, sizes, signature)`
-- [ ] `src/flower/server.py`: Flower `ServerApp` that uses `PoTFedAvg`, listens on `0.0.0.0:8080`
-- [ ] Integration test: spin up the Flower server + 4 mock Flower clients (one honest, one lazy, one poisoning, one slow); assert the lazy and poisoning clients get slashed, the honest and slow ones get rewards
+- [x] `src/flower/strategy.py`: PoTFedAvg subclasses FedAvg; overrides aggregate_fit with full PoT verification pipeline
+- [x] `src/flower/server.py`: Flower ServerApp using PoTFedAvg
+- [x] `src/flower/__main__.py`: CLI entry point
+- [/] Integration test: deferred — requires Phase 2 contracts deployed to Anvil
 
 **Acceptance**: `pytest tests/test_flower_integration.py -vvv` passes; end-to-end run against local Anvil produces correct on-chain state.
 
 ### P3.6 — REST API endpoints
 
-- [ ] `POST /api/v1/models` — create a new model (registers it on-chain, returns modelId)
-- [ ] `GET /api/v1/models/{model_id}` — read model + latest round status
-- [ ] `POST /api/v1/rounds/{model_id}/start` — kick off a new round (aggregator-only)
-- [ ] `GET /api/v1/rounds/{round_id}/status` — round phase, submissions count, current accuracy
-- [ ] `GET /api/v1/rounds/{round_id}/global_model` — returns CID and gateway URL for the global model
-- [ ] All endpoints have OpenAPI docs (automatic via FastAPI), Pydantic validation, and structured error responses
+- [x] `POST /api/v1/models` — create a new model (registers it on-chain, returns modelId)
+- [x] `GET /api/v1/models/{model_id}` — read model + latest round status
+- [x] `POST /api/v1/rounds/{model_id}/start` — kick off a new round (aggregator-only)
+- [x] `GET /api/v1/rounds/{round_id}/status` — round phase, submissions count, current accuracy
+- [x] `GET /api/v1/rounds/{round_id}/global_model` — returns CID and gateway URL for the global model
+- [x] All endpoints have OpenAPI docs (automatic via FastAPI), Pydantic validation, and structured error responses
 
 **Acceptance**: `pytest tests/test_api_routes.py` passes; OpenAPI schema at `/docs` renders all endpoints with examples.
 
