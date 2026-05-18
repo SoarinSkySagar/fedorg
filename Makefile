@@ -1,5 +1,7 @@
 .PHONY: help setup setup-python test lint format deploy-local demo-round
 
+PYTHON ?= $(shell uv python find 3.11 2>/dev/null || command -v python3.11 2>/dev/null || printf python3.11)
+
 help:
 	@echo "Available targets:"
 	@echo "  setup        Install JS/TS dependencies (pnpm install)"
@@ -14,7 +16,13 @@ setup:
 	pnpm install
 
 setup-python:
-	@echo "Run after P1.3"
+	rm -rf server/.venv client/.venv
+	$(PYTHON) -m venv server/.venv
+	server/.venv/bin/python -m pip install --upgrade pip
+	cd server && .venv/bin/python -m pip install -e ".[dev]"
+	$(PYTHON) -m venv client/.venv
+	client/.venv/bin/python -m pip install --upgrade pip
+	cd client && .venv/bin/python -m pip install -e ".[dev]"
 
 test:
 	pnpm -r test
