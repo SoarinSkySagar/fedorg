@@ -1,0 +1,76 @@
+[
+  {
+    "type": "event",
+    "name": "NewModelRegistered",
+    "inputs": [
+      {"name": "modelId", "type": "uint256", "indexed": true},
+      {"name": "owner", "type": "address", "indexed": true},
+      {"name": "architectureHash", "type": "bytes32", "indexed": false},
+      {"name": "metricKind", "type": "string", "indexed": false}
+    ]
+  },
+  {
+    "type": "event",
+    "name": "RoundCommitted",
+    "inputs": [
+      {"name": "modelId", "type": "uint256", "indexed": true},
+      {"name": "roundId", "type": "uint256", "indexed": true},
+      {"name": "cid", "type": "string", "indexed": false},
+      {"name": "participants", "type": "address[]", "indexed": false},
+      {"name": "datasetSizes", "type": "uint256[]", "indexed": false}
+    ]
+  },
+  {
+    "type": "function",
+    "name": "registerModel",
+    "stateMutability": "nonpayable",
+    "inputs": [
+      {"name": "arch", "type": "string"},
+      {"name": "metric", "type": "string"}
+    ],
+    "outputs": [{"name": "modelId", "type": "uint256"}]
+  },
+  {
+    "type": "function",
+    "name": "commitRound",
+    "stateMutability": "nonpayable",
+    "inputs": [
+      {"name": "modelId", "type": "uint256"},
+      {"name": "newCID", "type": "string"},
+      {"name": "participants", "type": "address[]"},
+      {"name": "datasetSizes", "type": "uint256[]"},
+      {"name": "signature", "type": "bytes"}
+    ],
+    "outputs": []
+  },
+  {
+    "type": "function",
+    "name": "setAggregator",
+    "stateMutability": "nonpayable",
+    "inputs": [
+      {"name": "modelId", "type": "uint256"},
+      {"name": "aggregator", "type": "address"}
+    ],
+    "outputs": []
+  },
+  {
+    "type": "function",
+    "name": "models",
+    "stateMutability": "view",
+    "inputs": [{"name": "modelId", "type": "uint256"}],
+    "outputs": [
+      {"name": "owner", "type": "address"},
+      {"name": "architectureHash", "type": "bytes32"},
+      {"name": "metricKind", "type": "string"},
+      {"name": "currentRound", "type": "uint256"},
+      {"name": "active", "type": "bool"}
+    ]
+  },
+  {
+    "type": "function",
+    "name": "nextModelId",
+    "stateMutability": "view",
+    "inputs": [],
+    "outputs": [{"name": "", "type": "uint256"}]
+  }
+]

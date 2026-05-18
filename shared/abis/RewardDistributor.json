@@ -1,0 +1,22 @@
+[
+  {
+    "type": "event",
+    "name": "RewardDistributed",
+    "inputs": [
+      {"name": "modelId", "type": "uint256", "indexed": true},
+      {"name": "roundId", "type": "uint256", "indexed": true},
+      {"name": "recipients", "type": "address[]", "indexed": false},
+      {"name": "amounts", "type": "uint256[]", "indexed": false}
+    ]
+  },
+  {
+    "type": "function",
+    "name": "distribute",
+    "stateMutability": "nonpayable",
+    "inputs": [
+      {"name": "modelId", "type": "uint256"},
+      {"name": "roundId", "type": "uint256"}
+    ],
+    "outputs": []
+  }
+]

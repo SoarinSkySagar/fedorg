@@ -1,0 +1,76 @@
+[
+  {
+    "type": "event",
+    "name": "Staked",
+    "inputs": [
+      {"name": "client", "type": "address", "indexed": true},
+      {"name": "amount", "type": "uint256", "indexed": false}
+    ]
+  },
+  {
+    "type": "event",
+    "name": "Withdrawn",
+    "inputs": [
+      {"name": "client", "type": "address", "indexed": true},
+      {"name": "amount", "type": "uint256", "indexed": false}
+    ]
+  },
+  {
+    "type": "event",
+    "name": "Slashed",
+    "inputs": [
+      {"name": "client", "type": "address", "indexed": true},
+      {"name": "amount", "type": "uint256", "indexed": false},
+      {"name": "round", "type": "uint256", "indexed": true}
+    ]
+  },
+  {
+    "type": "function",
+    "name": "stake",
+    "stateMutability": "nonpayable",
+    "inputs": [{"name": "amount", "type": "uint256"}],
+    "outputs": []
+  },
+  {
+    "type": "function",
+    "name": "withdraw",
+    "stateMutability": "nonpayable",
+    "inputs": [{"name": "amount", "type": "uint256"}],
+    "outputs": []
+  },
+  {
+    "type": "function",
+    "name": "slash",
+    "stateMutability": "nonpayable",
+    "inputs": [
+      {"name": "client", "type": "address"},
+      {"name": "amount", "type": "uint256"},
+      {"name": "round", "type": "uint256"}
+    ],
+    "outputs": []
+  },
+  {
+    "type": "function",
+    "name": "lockUntil",
+    "stateMutability": "nonpayable",
+    "inputs": [
+      {"name": "client", "type": "address"},
+      {"name": "blockNumber", "type": "uint256"}
+    ],
+    "outputs": []
+  },
+  {
+    "type": "function",
+    "name": "stakes",
+    "stateMutability": "view",
+    "inputs": [{"name": "client", "type": "address"}],
+    "outputs": [{"name": "", "type": "uint256"}]
+  },
+  {
+    "type": "function",
+    "name": "minStake",
+    "stateMutability": "view",
+    "inputs": [],
+    "outputs": [{"name": "", "type": "uint256"}]
+  }
+]

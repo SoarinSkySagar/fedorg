@@ -1,0 +1,86 @@
+[
+  {
+    "type": "event",
+    "name": "PoTCommitted",
+    "inputs": [
+      {"name": "round", "type": "uint256", "indexed": true},
+      {"name": "client", "type": "address", "indexed": true},
+      {"name": "hash", "type": "bytes32", "indexed": false}
+    ]
+  },
+  {
+    "type": "event",
+    "name": "PoTConfirmed",
+    "inputs": [
+      {"name": "round", "type": "uint256", "indexed": true},
+      {"name": "client", "type": "address", "indexed": true}
+    ]
+  },
+  {
+    "type": "event",
+    "name": "PoTRejected",
+    "inputs": [
+      {"name": "round", "type": "uint256", "indexed": true},
+      {"name": "client", "type": "address", "indexed": true},
+      {"name": "reason", "type": "string", "indexed": false}
+    ]
+  },
+  {
+    "type": "function",
+    "name": "commitPoT",
+    "stateMutability": "nonpayable",
+    "inputs": [
+      {"name": "round", "type": "uint256"},
+      {"name": "hash", "type": "bytes32"}
+    ],
+    "outputs": []
+  },
+  {
+    "type": "function",
+    "name": "reportInvalid",
+    "stateMutability": "nonpayable",
+    "inputs": [
+      {"name": "round", "type": "uint256"},
+      {"name": "client", "type": "address"},
+      {"name": "reason", "type": "string"}
+    ],
+    "outputs": []
+  },
+  {
+    "type": "function",
+    "name": "confirmValid",
+    "stateMutability": "nonpayable",
+    "inputs": [
+      {"name": "round", "type": "uint256"},
+      {"name": "client", "type": "address"}
+    ],
+    "outputs": []
+  },
+  {
+    "type": "function",
+    "name": "potHashes",
+    "stateMutability": "view",
+    "inputs": [
+      {"name": "round", "type": "uint256"},
+      {"name": "client", "type": "address"}
+    ],
+    "outputs": [{"name": "", "type": "bytes32"}]
+  },
+  {
+    "type": "function",
+    "name": "verified",
+    "stateMutability": "view",
+    "inputs": [
+      {"name": "round", "type": "uint256"},
+      {"name": "client", "type": "address"}
+    ],
+    "outputs": [{"name": "", "type": "bool"}]
+  },
+  {
+    "type": "function",
+    "name": "slashAmount",
+    "stateMutability": "view",
+    "inputs": [],
+    "outputs": [{"name": "", "type": "uint256"}]
+  }
+]
