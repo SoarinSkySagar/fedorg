@@ -1,0 +1,705 @@
+{
+  "entries": [
+    {
+      "batch_idx": 0,
+      "loss": 2.599411102231837,
+      "accuracy": 0.3,
+      "batch_size": 32,
+      "timestamp_ns": 0
+    },
+    {
+      "batch_idx": 1,
+      "loss": 2.4724557924068784,
+      "accuracy": 0.307,
+      "batch_size": 32,
+      "timestamp_ns": 1000000000
+    },
+    {
+      "batch_idx": 2,
+      "loss": 2.4190050034617308,
+      "accuracy": 0.314,
+      "batch_size": 32,
+      "timestamp_ns": 2000000000
+    },
+    {
+      "batch_idx": 3,
+      "loss": 2.395208793957896,
+      "accuracy": 0.321,
+      "batch_size": 32,
+      "timestamp_ns": 3000000000
+    },
+    {
+      "batch_idx": 4,
+      "loss": 2.296343201334373,
+      "accuracy": 0.328,
+      "batch_size": 32,
+      "timestamp_ns": 4000000000
+    },
+    {
+      "batch_idx": 5,
+      "loss": 2.2246697032049707,
+      "accuracy": 0.33499999999999996,
+      "batch_size": 32,
+      "timestamp_ns": 5000000000
+    },
+    {
+      "batch_idx": 6,
+      "loss": 2.1985699786478676,
+      "accuracy": 0.34199999999999997,
+      "batch_size": 32,
+      "timestamp_ns": 6000000000
+    },
+    {
+      "batch_idx": 7,
+      "loss": 2.089613067727519,
+      "accuracy": 0.349,
+      "batch_size": 32,
+      "timestamp_ns": 7000000000
+    },
+    {
+      "batch_idx": 8,
+      "loss": 2.075081506937126,
+      "accuracy": 0.356,
+      "batch_size": 32,
+      "timestamp_ns": 8000000000
+    },
+    {
+      "batch_idx": 9,
+      "loss": 1.9922479318233848,
+      "accuracy": 0.363,
+      "batch_size": 32,
+      "timestamp_ns": 9000000000
+    },
+    {
+      "batch_idx": 10,
+      "loss": 1.957869406425916,
+      "accuracy": 0.37,
+      "batch_size": 32,
+      "timestamp_ns": 10000000000
+    },
+    {
+      "batch_idx": 11,
+      "loss": 1.893161402106494,
+      "accuracy": 0.377,
+      "batch_size": 32,
+      "timestamp_ns": 11000000000
+    },
+    {
+      "batch_idx": 12,
+      "loss": 1.8194875603467275,
+      "accuracy": 0.384,
+      "batch_size": 32,
+      "timestamp_ns": 12000000000
+    },
+    {
+      "batch_idx": 13,
+      "loss": 1.79420117180664,
+      "accuracy": 0.391,
+      "batch_size": 32,
+      "timestamp_ns": 13000000000
+    },
+    {
+      "batch_idx": 14,
+      "loss": 1.7414480399203782,
+      "accuracy": 0.398,
+      "batch_size": 32,
+      "timestamp_ns": 14000000000
+    },
+    {
+      "batch_idx": 15,
+      "loss": 1.705390926619821,
+      "accuracy": 0.40499999999999997,
+      "batch_size": 32,
+      "timestamp_ns": 15000000000
+    },
+    {
+      "batch_idx": 16,
+      "loss": 1.6571825560264786,
+      "accuracy": 0.412,
+      "batch_size": 32,
+      "timestamp_ns": 16000000000
+    },
+    {
+      "batch_idx": 17,
+      "loss": 1.62331870157041,
+      "accuracy": 0.419,
+      "batch_size": 32,
+      "timestamp_ns": 17000000000
+    },
+    {
+      "batch_idx": 18,
+      "loss": 1.5274710359710515,
+      "accuracy": 0.426,
+      "batch_size": 32,
+      "timestamp_ns": 18000000000
+    },
+    {
+      "batch_idx": 19,
+      "loss": 1.5162837888546403,
+      "accuracy": 0.433,
+      "batch_size": 32,
+      "timestamp_ns": 19000000000
+    },
+    {
+      "batch_idx": 20,
+      "loss": 1.4693999142986711,
+      "accuracy": 0.44,
+      "batch_size": 32,
+      "timestamp_ns": 20000000000
+    },
+    {
+      "batch_idx": 21,
+      "loss": 1.3967124353296307,
+      "accuracy": 0.44699999999999995,
+      "batch_size": 32,
+      "timestamp_ns": 21000000000
+    },
+    {
+      "batch_idx": 22,
+      "loss": 1.3775512977653428,
+      "accuracy": 0.45399999999999996,
+      "batch_size": 32,
+      "timestamp_ns": 22000000000
+    },
+    {
+      "batch_idx": 23,
+      "loss": 1.3536003532988747,
+      "accuracy": 0.46099999999999997,
+      "batch_size": 32,
+      "timestamp_ns": 23000000000
+    },
+    {
+      "batch_idx": 24,
+      "loss": 1.3688500675520592,
+      "accuracy": 0.46799999999999997,
+      "batch_size": 32,
+      "timestamp_ns": 24000000000
+    },
+    {
+      "batch_idx": 25,
+      "loss": 1.2901554922477496,
+      "accuracy": 0.475,
+      "batch_size": 32,
+      "timestamp_ns": 25000000000
+    },
+    {
+      "batch_idx": 26,
+      "loss": 1.2888677400412494,
+      "accuracy": 0.482,
+      "batch_size": 32,
+      "timestamp_ns": 26000000000
+    },
+    {
+      "batch_idx": 27,
+      "loss": 1.2461859319508657,
+      "accuracy": 0.489,
+      "batch_size": 32,
+      "timestamp_ns": 27000000000
+    },
+    {
+      "batch_idx": 28,
+      "loss": 1.1663911778346219,
+      "accuracy": 0.496,
+      "batch_size": 32,
+      "timestamp_ns": 28000000000
+    },
+    {
+      "batch_idx": 29,
+      "loss": 1.219120681215472,
+      "accuracy": 0.503,
+      "batch_size": 32,
+      "timestamp_ns": 29000000000
+    },
+    {
+      "batch_idx": 30,
+      "loss": 1.141561016481878,
+      "accuracy": 0.51,
+      "batch_size": 32,
+      "timestamp_ns": 30000000000
+    },
+    {
+      "batch_idx": 31,
+      "loss": 1.0898981135480987,
+      "accuracy": 0.517,
+      "batch_size": 32,
+      "timestamp_ns": 31000000000
+    },
+    {
+      "batch_idx": 32,
+      "loss": 1.1007964073434697,
+      "accuracy": 0.524,
+      "batch_size": 32,
+      "timestamp_ns": 32000000000
+    },
+    {
+      "batch_idx": 33,
+      "loss": 1.0559308780707093,
+      "accuracy": 0.531,
+      "batch_size": 32,
+      "timestamp_ns": 33000000000
+    },
+    {
+      "batch_idx": 34,
+      "loss": 1.0436195832015025,
+      "accuracy": 0.538,
+      "batch_size": 32,
+      "timestamp_ns": 34000000000
+    },
+    {
+      "batch_idx": 35,
+      "loss": 1.0061859349283988,
+      "accuracy": 0.5449999999999999,
+      "batch_size": 32,
+      "timestamp_ns": 35000000000
+    },
+    {
+      "batch_idx": 36,
+      "loss": 0.9641103202810456,
+      "accuracy": 0.552,
+      "batch_size": 32,
+      "timestamp_ns": 36000000000
+    },
+    {
+      "batch_idx": 37,
+      "loss": 0.9800484503687287,
+      "accuracy": 0.5589999999999999,
+      "batch_size": 32,
+      "timestamp_ns": 37000000000
+    },
+    {
+      "batch_idx": 38,
+      "loss": 0.9205440895010301,
+      "accuracy": 0.5660000000000001,
+      "batch_size": 32,
+      "timestamp_ns": 38000000000
+    },
+    {
+      "batch_idx": 39,
+      "loss": 0.955897938105544,
+      "accuracy": 0.573,
+      "batch_size": 32,
+      "timestamp_ns": 39000000000
+    },
+    {
+      "batch_idx": 40,
+      "loss": 0.8851629076042552,
+      "accuracy": 0.5800000000000001,
+      "batch_size": 32,
+      "timestamp_ns": 40000000000
+    },
+    {
+      "batch_idx": 41,
+      "loss": 0.9363402679523555,
+      "accuracy": 0.587,
+      "batch_size": 32,
+      "timestamp_ns": 41000000000
+    },
+    {
+      "batch_idx": 42,
+      "loss": 0.8801498708014215,
+      "accuracy": 0.594,
+      "batch_size": 32,
+      "timestamp_ns": 42000000000
+    },
+    {
+      "batch_idx": 43,
+      "loss": 0.8203263197001697,
+      "accuracy": 0.601,
+      "batch_size": 32,
+      "timestamp_ns": 43000000000
+    },
+    {
+      "batch_idx": 44,
+      "loss": 0.8172326662660627,
+      "accuracy": 0.608,
+      "batch_size": 32,
+      "timestamp_ns": 44000000000
+    },
+    {
+      "batch_idx": 45,
+      "loss": 0.7808091603624422,
+      "accuracy": 0.615,
+      "batch_size": 32,
+      "timestamp_ns": 45000000000
+    },
+    {
+      "batch_idx": 46,
+      "loss": 0.7710341768395501,
+      "accuracy": 0.622,
+      "batch_size": 32,
+      "timestamp_ns": 46000000000
+    },
+    {
+      "batch_idx": 47,
+      "loss": 0.7995510822530821,
+      "accuracy": 0.629,
+      "batch_size": 32,
+      "timestamp_ns": 47000000000
+    },
+    {
+      "batch_idx": 48,
+      "loss": 0.7290895822791548,
+      "accuracy": 0.636,
+      "batch_size": 32,
+      "timestamp_ns": 48000000000
+    },
+    {
+      "batch_idx": 49,
+      "loss": 0.7262960306144667,
+      "accuracy": 0.643,
+      "batch_size": 32,
+      "timestamp_ns": 49000000000
+    },
+    {
+      "batch_idx": 50,
+      "loss": 0.7291551318598147,
+      "accuracy": 0.65,
+      "batch_size": 32,
+      "timestamp_ns": 50000000000
+    },
+    {
+      "batch_idx": 51,
+      "loss": 0.7214398665738292,
+      "accuracy": 0.657,
+      "batch_size": 32,
+      "timestamp_ns": 51000000000
+    },
+    {
+      "batch_idx": 52,
+      "loss": 0.7076911999118298,
+      "accuracy": 0.6639999999999999,
+      "batch_size": 32,
+      "timestamp_ns": 52000000000
+    },
+    {
+      "batch_idx": 53,
+      "loss": 0.7181642683528145,
+      "accuracy": 0.671,
+      "batch_size": 32,
+      "timestamp_ns": 53000000000
+    },
+    {
+      "batch_idx": 54,
+      "loss": 0.7027251904850904,
+      "accuracy": 0.6779999999999999,
+      "batch_size": 32,
+      "timestamp_ns": 54000000000
+    },
+    {
+      "batch_idx": 55,
+      "loss": 0.6946290754675142,
+      "accuracy": 0.685,
+      "batch_size": 32,
+      "timestamp_ns": 55000000000
+    },
+    {
+      "batch_idx": 56,
+      "loss": 0.6688362776278762,
+      "accuracy": 0.692,
+      "batch_size": 32,
+      "timestamp_ns": 56000000000
+    },
+    {
+      "batch_idx": 57,
+      "loss": 0.6394471882698343,
+      "accuracy": 0.6990000000000001,
+      "batch_size": 32,
+      "timestamp_ns": 57000000000
+    },
+    {
+      "batch_idx": 58,
+      "loss": 0.6050347812727161,
+      "accuracy": 0.706,
+      "batch_size": 32,
+      "timestamp_ns": 58000000000
+    },
+    {
+      "batch_idx": 59,
+      "loss": 0.5959207395102525,
+      "accuracy": 0.7130000000000001,
+      "batch_size": 32,
+      "timestamp_ns": 59000000000
+    },
+    {
+      "batch_idx": 60,
+      "loss": 0.638559692809241,
+      "accuracy": 0.72,
+      "batch_size": 32,
+      "timestamp_ns": 60000000000
+    },
+    {
+      "batch_idx": 61,
+      "loss": 0.5795874793200171,
+      "accuracy": 0.727,
+      "batch_size": 32,
+      "timestamp_ns": 61000000000
+    },
+    {
+      "batch_idx": 62,
+      "loss": 0.5741639247781026,
+      "accuracy": 0.734,
+      "batch_size": 32,
+      "timestamp_ns": 62000000000
+    },
+    {
+      "batch_idx": 63,
+      "loss": 0.5772915095260007,
+      "accuracy": 0.741,
+      "batch_size": 32,
+      "timestamp_ns": 63000000000
+    },
+    {
+      "batch_idx": 64,
+      "loss": 0.5745945113955261,
+      "accuracy": 0.748,
+      "batch_size": 32,
+      "timestamp_ns": 64000000000
+    },
+    {
+      "batch_idx": 65,
+      "loss": 0.5526916487653026,
+      "accuracy": 0.755,
+      "batch_size": 32,
+      "timestamp_ns": 65000000000
+    },
+    {
+      "batch_idx": 66,
+      "loss": 0.5601387620728083,
+      "accuracy": 0.762,
+      "batch_size": 32,
+      "timestamp_ns": 66000000000
+    },
+    {
+      "batch_idx": 67,
+      "loss": 0.5575849580796186,
+      "accuracy": 0.769,
+      "batch_size": 32,
+      "timestamp_ns": 67000000000
+    },
+    {
+      "batch_idx": 68,
+      "loss": 0.5494720774227976,
+      "accuracy": 0.776,
+      "batch_size": 32,
+      "timestamp_ns": 68000000000
+    },
+    {
+      "batch_idx": 69,
+      "loss": 0.5178191403760133,
+      "accuracy": 0.7829999999999999,
+      "batch_size": 32,
+      "timestamp_ns": 69000000000
+    },
+    {
+      "batch_idx": 70,
+      "loss": 0.4870966002711195,
+      "accuracy": 0.79,
+      "batch_size": 32,
+      "timestamp_ns": 70000000000
+    },
+    {
+      "batch_idx": 71,
+      "loss": 0.5095630684830447,
+      "accuracy": 0.7969999999999999,
+      "batch_size": 32,
+      "timestamp_ns": 71000000000
+    },
+    {
+      "batch_idx": 72,
+      "loss": 0.5404992817265861,
+      "accuracy": 0.804,
+      "batch_size": 32,
+      "timestamp_ns": 72000000000
+    },
+    {
+      "batch_idx": 73,
+      "loss": 0.5036979923812868,
+      "accuracy": 0.8109999999999999,
+      "batch_size": 32,
+      "timestamp_ns": 73000000000
+    },
+    {
+      "batch_idx": 74,
+      "loss": 0.5116722720373521,
+      "accuracy": 0.8180000000000001,
+      "batch_size": 32,
+      "timestamp_ns": 74000000000
+    },
+    {
+      "batch_idx": 75,
+      "loss": 0.4889290254632675,
+      "accuracy": 0.825,
+      "batch_size": 32,
+      "timestamp_ns": 75000000000
+    },
+    {
+      "batch_idx": 76,
+      "loss": 0.505708124617415,
+      "accuracy": 0.8320000000000001,
+      "batch_size": 32,
+      "timestamp_ns": 76000000000
+    },
+    {
+      "batch_idx": 77,
+      "loss": 0.5186803458635145,
+      "accuracy": 0.839,
+      "batch_size": 32,
+      "timestamp_ns": 77000000000
+    },
+    {
+      "batch_idx": 78,
+      "loss": 0.4716924928819381,
+      "accuracy": 0.8460000000000001,
+      "batch_size": 32,
+      "timestamp_ns": 78000000000
+    },
+    {
+      "batch_idx": 79,
+      "loss": 0.48367426944971326,
+      "accuracy": 0.853,
+      "batch_size": 32,
+      "timestamp_ns": 79000000000
+    },
+    {
+      "batch_idx": 80,
+      "loss": 0.43116927354111806,
+      "accuracy": 0.8600000000000001,
+      "batch_size": 32,
+      "timestamp_ns": 80000000000
+    },
+    {
+      "batch_idx": 81,
+      "loss": 0.4178861572871941,
+      "accuracy": 0.867,
+      "batch_size": 32,
+      "timestamp_ns": 81000000000
+    },
+    {
+      "batch_idx": 82,
+      "loss": 0.4374962048344583,
+      "accuracy": 0.8740000000000001,
+      "batch_size": 32,
+      "timestamp_ns": 82000000000
+    },
+    {
+      "batch_idx": 83,
+      "loss": 0.45506631874818076,
+      "accuracy": 0.881,
+      "batch_size": 32,
+      "timestamp_ns": 83000000000
+    },
+    {
+      "batch_idx": 84,
+      "loss": 0.4377348586632534,
+      "accuracy": 0.8879999999999999,
+      "batch_size": 32,
+      "timestamp_ns": 84000000000
+    },
+    {
+      "batch_idx": 85,
+      "loss": 0.44111509451904357,
+      "accuracy": 0.895,
+      "batch_size": 32,
+      "timestamp_ns": 85000000000
+    },
+    {
+      "batch_idx": 86,
+      "loss": 0.44977931688418693,
+      "accuracy": 0.9019999999999999,
+      "batch_size": 32,
+      "timestamp_ns": 86000000000
+    },
+    {
+      "batch_idx": 87,
+      "loss": 0.4364779810187214,
+      "accuracy": 0.909,
+      "batch_size": 32,
+      "timestamp_ns": 87000000000
+    },
+    {
+      "batch_idx": 88,
+      "loss": 0.3952627070987642,
+      "accuracy": 0.9159999999999999,
+      "batch_size": 32,
+      "timestamp_ns": 88000000000
+    },
+    {
+      "batch_idx": 89,
+      "loss": 0.43712745904764383,
+      "accuracy": 0.923,
+      "batch_size": 32,
+      "timestamp_ns": 89000000000
+    },
+    {
+      "batch_idx": 90,
+      "loss": 0.439775616008243,
+      "accuracy": 0.9299999999999999,
+      "batch_size": 32,
+      "timestamp_ns": 90000000000
+    },
+    {
+      "batch_idx": 91,
+      "loss": 0.4127955998005118,
+      "accuracy": 0.937,
+      "batch_size": 32,
+      "timestamp_ns": 91000000000
+    },
+    {
+      "batch_idx": 92,
+      "loss": 0.42633759587510184,
+      "accuracy": 0.944,
+      "batch_size": 32,
+      "timestamp_ns": 92000000000
+    },
+    {
+      "batch_idx": 93,
+      "loss": 0.403638538675028,
+      "accuracy": 0.9510000000000001,
+      "batch_size": 32,
+      "timestamp_ns": 93000000000
+    },
+    {
+      "batch_idx": 94,
+      "loss": 0.4318218017069149,
+      "accuracy": 0.958,
+      "batch_size": 32,
+      "timestamp_ns": 94000000000
+    },
+    {
+      "batch_idx": 95,
+      "loss": 0.39207437403228707,
+      "accuracy": 0.9650000000000001,
+      "batch_size": 32,
+      "timestamp_ns": 95000000000
+    },
+    {
+      "batch_idx": 96,
+      "loss": 0.4341294079522384,
+      "accuracy": 0.972,
+      "batch_size": 32,
+      "timestamp_ns": 96000000000
+    },
+    {
+      "batch_idx": 97,
+      "loss": 0.3962086438344883,
+      "accuracy": 0.9790000000000001,
+      "batch_size": 32,
+      "timestamp_ns": 97000000000
+    },
+    {
+      "batch_idx": 98,
+      "loss": 0.40232933063159204,
+      "accuracy": 0.986,
+      "batch_size": 32,
+      "timestamp_ns": 98000000000
+    },
+    {
+      "batch_idx": 99,
+      "loss": 0.38019192521169615,
+      "accuracy": 0.99,
+      "batch_size": 32,
+      "timestamp_ns": 99000000000
+    }
+  ],
+  "dataset_size": 1000
+}
