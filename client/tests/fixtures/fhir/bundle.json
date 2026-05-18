@@ -1,0 +1,28 @@
+{
+  "resourceType": "Bundle",
+  "type": "collection",
+  "entry": [
+    {
+      "resource": {
+        "resourceType": "Condition",
+        "id": "cond-001",
+        "subject": {
+          "reference": "Patient/patient-456"
+        },
+        "onsetDateTime": "2023-11-01",
+        "note": [{"text": "Contact dr.jones@hospital.org or 800-555-0100"}]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "MedicationRequest",
+        "id": "med-001",
+        "subject": {
+          "reference": "Patient/patient-789"
+        },
+        "authoredOn": "2023-12-25",
+        "note": [{"text": "SSN 123-45-6789 on file"}]
+      }
+    }
+  ]
+}

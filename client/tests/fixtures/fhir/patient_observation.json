@@ -1,0 +1,17 @@
+{
+  "resourceType": "Observation",
+  "id": "obs-001",
+  "subject": {
+    "reference": "Patient/patient-123"
+  },
+  "effectiveDateTime": "2024-03-15",
+  "valueQuantity": {
+    "value": 72,
+    "unit": "bpm"
+  },
+  "note": [
+    {
+      "text": "Patient John Smith called on 555-867-5309 about appointment on 2024-03-20."
+    }
+  ]
+}
