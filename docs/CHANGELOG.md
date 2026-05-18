@@ -20,3 +20,4 @@ All notable changes to this project will be documented here, organized by phase 
 - [P4.5] Added FLClient (Flower NumPyClient) — commit_pot awaited before returning params. 12 tests.
 - [P4.6] Added client daemon: SQLite recovery, stake check on startup, :8081/health, exponential backoff reconnect, SIGTERM shutdown. 15 tests.
 - [audit] Documented the PoT protocol and architecture invariants, then aligned contracts and off-chain callers around model-scoped PoT state, deploy-time aggregator/bootstrap wiring, raw round-commit signatures, terminal participation status, stake locks, and model-scoped slash pools.
+- [P7.1] Prepared Base Sepolia deployment artifacts: verified deploy command, deployment JSON placeholders, shared address loader alignment, frontend contract env vars, Slither pre-deploy report, pre-deploy CEI hardening, zero-based fresh model ids, and oracle coverage gaps. Deployment remains gated on human approval.

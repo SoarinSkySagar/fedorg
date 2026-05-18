@@ -27,13 +27,13 @@ contract ModelRegistryTest is Test {
 
     function test_registerModel_success_incrementsNextModelId() public {
         vm.expectEmit(true, true, false, true, address(registry));
-        emit ModelRegistry.NewModelRegistered(1, owner, ARCHITECTURE_HASH, METRIC_KIND);
+        emit ModelRegistry.NewModelRegistered(0, owner, ARCHITECTURE_HASH, METRIC_KIND);
 
         vm.prank(owner);
         uint256 modelId = registry.registerModel(ARCHITECTURE_HASH, METRIC_KIND);
 
-        assertEq(modelId, 1);
-        assertEq(registry.nextModelId(), 2);
+        assertEq(modelId, 0);
+        assertEq(registry.nextModelId(), 1);
 
         (
             address storedOwner,

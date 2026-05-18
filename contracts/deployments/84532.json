@@ -1,14 +1,15 @@
 {
   "chainId": 84532,
   "network": "baseSepolia",
-  "contracts": {
-    "FLT": "",
-    "GVT": "",
-    "ModelRegistry": "",
-    "StakingPool": "",
-    "VerificationOracle": "",
-    "RewardDistributor": ""
-  },
-  "deployedAt": "",
-  "_note": "Run: forge script script/Deploy.s.sol --rpc-url $BASE_SEPOLIA_RPC --broadcast --verify"
+  "deploymentBlock": 0,
+  "deployer": "",
+  "aggregator": "",
+  "bootstrapAmount": "0",
+  "FLT": "",
+  "GVT": "",
+  "ModelRegistry": "",
+  "StakingPool": "",
+  "VerificationOracle": "",
+  "RewardDistributor": "",
+  "_note": "Awaiting human approval before running `make deploy-base-sepolia`."
 }

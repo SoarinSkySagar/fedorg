@@ -61,8 +61,7 @@ deploy-base-sepolia:
 	@test -n "$$DEPLOYER_PRIVATE_KEY" || (echo "DEPLOYER_PRIVATE_KEY is required" && exit 1)
 	@test -n "$$AGGREGATOR_ADDRESS" || (echo "AGGREGATOR_ADDRESS is required" && exit 1)
 	@test -n "$$BASESCAN_API_KEY" || (echo "BASESCAN_API_KEY is required" && exit 1)
-	cd contracts && forge script script/Deploy.s.sol --rpc-url $$BASE_SEPOLIA_RPC_URL --broadcast
-	cd contracts && forge script script/Verify.s.sol --rpc-url $$BASE_SEPOLIA_RPC_URL --ffi
+	cd contracts && forge script script/Deploy.s.sol --rpc-url $$BASE_SEPOLIA_RPC_URL --broadcast --verify --etherscan-api-key $$BASESCAN_API_KEY
 
 demo-round:
 	bash scripts/seed-demo-round.sh

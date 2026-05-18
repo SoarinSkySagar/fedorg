@@ -56,8 +56,8 @@ contract StakingPool is AccessControl, ReentrancyGuard {
     /// @param amount Amount of FLT to stake.
     function stake(uint256 amount) external nonReentrant {
         if (amount < minStake) revert BelowMinimumStake(amount, minStake);
-        flt.safeTransferFrom(msg.sender, address(this), amount);
         stakes[msg.sender] += amount;
+        flt.safeTransferFrom(msg.sender, address(this), amount);
         emit Staked(msg.sender, amount);
     }
 

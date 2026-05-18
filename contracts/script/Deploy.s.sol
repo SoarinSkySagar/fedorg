@@ -52,6 +52,7 @@ contract Deploy is Script {
 
         string memory object = "deployment";
         string memory json = vm.serializeUint(object, "chainId", block.chainid);
+        json = vm.serializeString(object, "network", block.chainid == 84532 ? "baseSepolia" : "local");
         json = vm.serializeUint(object, "deploymentBlock", deploymentBlock);
         json = vm.serializeAddress(object, "deployer", deployer);
         json = vm.serializeAddress(object, "aggregator", aggregator);

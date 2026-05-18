@@ -74,6 +74,8 @@ contract RewardDistributor is AccessControl, ReentrancyGuard {
         (uint256 count, uint256 totalVerifiedSize) = _verifiedStats(modelId, roundId, participants, datasetSizes);
         if (count == 0 || totalVerifiedSize == 0) revert NoVerifiedParticipants(modelId, roundId);
 
+        distributed[modelId][roundId] = true;
+
         uint256 slashContribution = stakingPool.drainSlashPoolForRound(modelId, roundId, address(this));
         if (slashContribution > 0) {
             flt.burn(slashContribution);
@@ -111,8 +113,8 @@ contract RewardDistributor is AccessControl, ReentrancyGuard {
         amounts = new uint256[](count);
         exactRecipients = new address[](count);
 
-        uint256 recipientIndex;
-        uint256 emittedTotal;
+        uint256 recipientIndex = 0;
+        uint256 emittedTotal = 0;
         for (uint256 i = 0; i < participants.length; i++) {
             if (_isRewardEligible(modelId, roundId, participants[i], datasetSizes[i])) {
                 exactRecipients[recipientIndex] = participants[i];
@@ -144,7 +146,6 @@ contract RewardDistributor is AccessControl, ReentrancyGuard {
         for (uint256 i = 0; i < exactRecipients.length; i++) {
             flt.mint(exactRecipients[i], amounts[i]);
         }
-        distributed[modelId][roundId] = true;
         emit RewardDistributed(modelId, roundId, exactRecipients, amounts);
     }
 }

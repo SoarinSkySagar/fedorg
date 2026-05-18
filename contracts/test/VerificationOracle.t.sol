@@ -67,6 +67,42 @@ contract VerificationOracleTest is Test {
         oracle.setSlashAmount(25 ether);
     }
 
+    function test_setParticipationLockBlocks_byAdmin_succeeds() public {
+        uint256 newLockBlocks = 7;
+
+        oracle.setParticipationLockBlocks(newLockBlocks);
+
+        assertEq(oracle.participationLockBlocks(), newLockBlocks);
+    }
+
+    function test_setParticipationLockBlocks_byNonAdmin_reverts() public {
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                IAccessControl.AccessControlUnauthorizedAccount.selector, stranger, oracle.DEFAULT_ADMIN_ROLE()
+            )
+        );
+        vm.prank(stranger);
+        oracle.setParticipationLockBlocks(7);
+    }
+
+    function test_setPenaltyLockBlocks_byAdmin_succeeds() public {
+        uint256 newLockBlocks = 11;
+
+        oracle.setPenaltyLockBlocks(newLockBlocks);
+
+        assertEq(oracle.penaltyLockBlocks(), newLockBlocks);
+    }
+
+    function test_setPenaltyLockBlocks_byNonAdmin_reverts() public {
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                IAccessControl.AccessControlUnauthorizedAccount.selector, stranger, oracle.DEFAULT_ADMIN_ROLE()
+            )
+        );
+        vm.prank(stranger);
+        oracle.setPenaltyLockBlocks(11);
+    }
+
     function test_commitPoT_doubleCommit_reverts() public {
         _stake(client, stakingPool.minStake());
         bytes32 hash = keccak256("training-log");
@@ -103,6 +139,29 @@ contract VerificationOracleTest is Test {
         oracle.commitPoT(MODEL_ID, 1, keccak256("training-log"));
 
         assertEq(stakingPool.lockedUntilBlock(client), expectedLock);
+    }
+
+    function test_commitPoT_withCustomParticipationLock_locksStakeForConfiguredBlocks() public {
+        uint256 newLockBlocks = 7;
+        oracle.setParticipationLockBlocks(newLockBlocks);
+        _stake(client, stakingPool.minStake());
+        uint256 expectedLock = block.number + newLockBlocks;
+
+        vm.prank(client);
+        oracle.commitPoT(MODEL_ID, 1, keccak256("training-log"));
+
+        assertEq(stakingPool.lockedUntilBlock(client), expectedLock);
+    }
+
+    function test_commitPoT_whenStakeAlreadyLocked_reverts() public {
+        _stake(client, stakingPool.minStake());
+        uint256 lockedUntil = block.number + 10;
+        vm.prank(address(oracle));
+        stakingPool.lockUntil(client, lockedUntil);
+
+        vm.expectRevert(abi.encodeWithSelector(VerificationOracle.StakeLocked.selector, client, lockedUntil));
+        vm.prank(client);
+        oracle.commitPoT(MODEL_ID, 1, keccak256("training-log"));
     }
 
     function test_confirmValid_byAggregator_succeeds() public {
@@ -153,15 +212,56 @@ contract VerificationOracleTest is Test {
         assertEq(stakingPool.lockedUntilBlock(client), expectedLock);
     }
 
+    function test_reportInvalid_withCustomPenaltyLock_locksClientForConfiguredBlocks() public {
+        uint256 newLockBlocks = 111;
+        oracle.setPenaltyLockBlocks(newLockBlocks);
+        _commit(client, 1, keccak256("training-log"));
+        uint256 expectedLock = block.number + newLockBlocks;
+
+        vm.prank(aggregator);
+        oracle.reportInvalid(MODEL_ID, 1, client, "loss did not decrease");
+
+        assertEq(stakingPool.lockedUntilBlock(client), expectedLock);
+    }
+
     function test_confirmValid_afterRejected_reverts() public {
         _commit(client, 1, keccak256("training-log"));
 
         vm.prank(aggregator);
         oracle.reportInvalid(MODEL_ID, 1, client, "loss did not decrease");
 
-        vm.expectRevert();
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                VerificationOracle.InvalidParticipationStatus.selector,
+                MODEL_ID,
+                1,
+                client,
+                VerificationOracle.ParticipationStatus.Rejected,
+                VerificationOracle.ParticipationStatus.Committed
+            )
+        );
         vm.prank(aggregator);
         oracle.confirmValid(MODEL_ID, 1, client);
+    }
+
+    function test_reportInvalid_afterConfirmed_reverts() public {
+        _commit(client, 1, keccak256("training-log"));
+
+        vm.prank(aggregator);
+        oracle.confirmValid(MODEL_ID, 1, client);
+
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                VerificationOracle.InvalidParticipationStatus.selector,
+                MODEL_ID,
+                1,
+                client,
+                VerificationOracle.ParticipationStatus.Confirmed,
+                VerificationOracle.ParticipationStatus.Committed
+            )
+        );
+        vm.prank(aggregator);
+        oracle.reportInvalid(MODEL_ID, 1, client, "loss did not decrease");
     }
 
     function test_reportInvalid_twice_reverts() public {
@@ -170,7 +270,16 @@ contract VerificationOracleTest is Test {
         vm.prank(aggregator);
         oracle.reportInvalid(MODEL_ID, 1, client, "loss did not decrease");
 
-        vm.expectRevert();
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                VerificationOracle.InvalidParticipationStatus.selector,
+                MODEL_ID,
+                1,
+                client,
+                VerificationOracle.ParticipationStatus.Rejected,
+                VerificationOracle.ParticipationStatus.Committed
+            )
+        );
         vm.prank(aggregator);
         oracle.reportInvalid(MODEL_ID, 1, client, "again");
     }

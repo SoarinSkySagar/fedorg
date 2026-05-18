@@ -142,7 +142,7 @@ contract HappyPathTest is Test {
     function _registerModel() private returns (uint256 modelId) {
         string memory architecture = "ResNet18";
         modelId = modelRegistry.registerModel(architecture, "accuracy");
-        assertEq(modelId, 1);
+        assertEq(modelId, 0);
         modelRegistry.setAggregator(modelId, aggregatorAddress);
     }
 

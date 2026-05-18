@@ -59,6 +59,7 @@ contract DeployScriptHappyPathTest is Test {
         assertTrue(stakingPool.hasRole(stakingPool.ORACLE_ROLE(), address(verificationOracle)));
         assertTrue(stakingPool.hasRole(stakingPool.SLASH_DRAIN_ROLE(), address(rewardDistributor)));
         assertEq(gvt.totalSupply(), 0);
+        assertEq(modelRegistry.nextModelId(), 0);
 
         address[] memory participants = _participants();
         uint256[] memory sizes = _sizes();
@@ -72,6 +73,7 @@ contract DeployScriptHappyPathTest is Test {
 
         string memory architecture = "ResNet18";
         uint256 modelId = modelRegistry.registerModel(architecture, "accuracy");
+        assertEq(modelId, 0);
         modelRegistry.setAggregator(modelId, aggregator);
 
         for (uint256 i = 0; i < participants.length; i++) {

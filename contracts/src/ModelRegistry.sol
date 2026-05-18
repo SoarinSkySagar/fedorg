@@ -25,7 +25,7 @@ contract ModelRegistry is AccessControl, ReentrancyGuard {
         bytes aggregatorSignature;
     }
 
-    uint256 public nextModelId = 1;
+    uint256 public nextModelId;
     mapping(uint256 modelId => Model model) public models;
     mapping(uint256 modelId => mapping(uint256 roundId => Round round)) private _rounds;
 
