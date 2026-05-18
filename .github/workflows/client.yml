@@ -1,0 +1,56 @@
+name: Client CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "client/**"
+      - ".github/workflows/client.yml"
+  pull_request:
+    paths:
+      - "client/**"
+      - ".github/workflows/client.yml"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    name: Ruff, Black, mypy, pytest
+    runs-on: ubuntu-latest
+    if: ${{ hashFiles('client/pyproject.toml') != '' }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Cache pip
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: pip-client-${{ runner.os }}-${{ hashFiles('client/pyproject.toml') }}
+          restore-keys: pip-client-${{ runner.os }}-
+
+      - name: Install package with dev extras
+        run: pip install -e ".[dev]"
+        working-directory: client
+
+      - name: Ruff
+        run: ruff check .
+        working-directory: client
+
+      - name: Black (format check)
+        run: black --check .
+        working-directory: client
+
+      - name: Mypy
+        run: mypy src
+        working-directory: client
+
+      - name: Pytest
+        run: pytest -v --cov
+        working-directory: client

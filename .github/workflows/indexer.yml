@@ -1,0 +1,52 @@
+name: Indexer CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "indexer/**"
+      - ".github/workflows/indexer.yml"
+  pull_request:
+    paths:
+      - "indexer/**"
+      - ".github/workflows/indexer.yml"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    name: Type-check, codegen, test
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: "9"
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: ".nvmrc"
+          cache: "pnpm"
+          cache-dependency-path: "indexer/pnpm-lock.yaml"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+        working-directory: indexer
+
+      - name: Type check
+        run: pnpm exec tsc --noEmit
+        working-directory: indexer
+
+      - name: Ponder codegen
+        run: pnpm ponder codegen
+        working-directory: indexer
+
+      - name: Test
+        run: pnpm test
+        working-directory: indexer

@@ -1,0 +1,56 @@
+name: Server CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "server/**"
+      - ".github/workflows/server.yml"
+  pull_request:
+    paths:
+      - "server/**"
+      - ".github/workflows/server.yml"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    name: Ruff, Black, mypy, pytest
+    runs-on: ubuntu-latest
+    if: ${{ hashFiles('server/pyproject.toml') != '' }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Cache pip
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: pip-server-${{ runner.os }}-${{ hashFiles('server/pyproject.toml') }}
+          restore-keys: pip-server-${{ runner.os }}-
+
+      - name: Install package with dev extras
+        run: pip install -e ".[dev]"
+        working-directory: server
+
+      - name: Ruff
+        run: ruff check .
+        working-directory: server
+
+      - name: Black (format check)
+        run: black --check .
+        working-directory: server
+
+      - name: Mypy
+        run: mypy src
+        working-directory: server
+
+      - name: Pytest
+        run: pytest -v --cov
+        working-directory: server

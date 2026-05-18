@@ -1,0 +1,66 @@
+name: Contracts CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "contracts/**"
+      - ".github/workflows/contracts.yml"
+  pull_request:
+    paths:
+      - "contracts/**"
+      - ".github/workflows/contracts.yml"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    name: Forge build, test & coverage
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: foundry-rs/foundry-toolchain@v1
+
+      - name: Cache Foundry build artifacts
+        uses: actions/cache@v4
+        with:
+          path: |
+            contracts/cache
+            contracts/out
+          key: foundry-${{ runner.os }}-${{ hashFiles('contracts/src/**/*.sol', 'contracts/test/**/*.sol') }}
+          restore-keys: foundry-${{ runner.os }}-
+
+      - name: Format check
+        run: forge fmt --check
+        working-directory: contracts
+
+      - name: Build
+        run: forge build
+        working-directory: contracts
+
+      - name: Test
+        run: forge test -vvv
+        working-directory: contracts
+
+      - name: Coverage (≥ 90% lines required)
+        working-directory: contracts
+        run: |
+          forge coverage --report summary 2>&1 | tee /tmp/forge-cov.txt
+          python3 - <<'EOF'
+          import re, sys
+          text = open("/tmp/forge-cov.txt").read()
+          m = re.search(r"Total\s*\|\s*([\d.]+)%", text)
+          if not m:
+              sys.exit("ERROR: could not parse coverage summary output")
+          cov = float(m.group(1))
+          print(f"Line coverage: {cov:.2f}%")
+          if cov < 90:
+              sys.exit(f"FAIL: line coverage {cov:.2f}% is below the 90% threshold")
+          print("PASS: coverage threshold met")
+          EOF
