@@ -1,6 +1,8 @@
-.PHONY: help setup setup-python test lint format deploy-local demo-round
+.PHONY: help setup setup-python test lint format deploy-local deploy-base-sepolia demo-round
 
 PYTHON ?= $(shell uv python find 3.11 2>/dev/null || command -v python3.11 2>/dev/null || printf python3.11)
+ANVIL_RPC ?= http://127.0.0.1:8545
+ANVIL_PRIVATE_KEY ?= 0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80
 
 help:
 	@echo "Available targets:"
@@ -10,6 +12,7 @@ help:
 	@echo "  lint         Run all linters"
 	@echo "  format       Run all formatters"
 	@echo "  deploy-local Deploy contracts to local Anvil"
+	@echo "  deploy-base-sepolia Deploy contracts to Base Sepolia and run verification helper"
 	@echo "  demo-round   Run the four-hospital demo round against the local stack"
 
 setup:
@@ -43,7 +46,19 @@ format:
 	cd client && black .
 
 deploy-local:
-	cd contracts && forge script script/Deploy.s.sol --rpc-url $$ANVIL_RPC --broadcast
+	@if ! nc -z 127.0.0.1 8545 >/dev/null 2>&1; then \
+		mkdir -p .anvil; \
+		nohup anvil --host 127.0.0.1 --port 8545 --chain-id 84532 > .anvil/anvil.log 2>&1 & \
+		sleep 2; \
+	fi
+	cd contracts && DEPLOYER_PRIVATE_KEY=$(ANVIL_PRIVATE_KEY) forge script script/Deploy.s.sol --rpc-url $(ANVIL_RPC) --broadcast
+
+deploy-base-sepolia:
+	@test -n "$$BASE_SEPOLIA_RPC_URL" || (echo "BASE_SEPOLIA_RPC_URL is required" && exit 1)
+	@test -n "$$DEPLOYER_PRIVATE_KEY" || (echo "DEPLOYER_PRIVATE_KEY is required" && exit 1)
+	@test -n "$$BASESCAN_API_KEY" || (echo "BASESCAN_API_KEY is required" && exit 1)
+	cd contracts && forge script script/Deploy.s.sol --rpc-url $$BASE_SEPOLIA_RPC_URL --broadcast
+	cd contracts && forge script script/Verify.s.sol --rpc-url $$BASE_SEPOLIA_RPC_URL --ffi
 
 demo-round:
 	bash scripts/seed-demo-round.sh
