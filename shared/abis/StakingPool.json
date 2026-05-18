@@ -72,7 +72,12 @@
     "name": "drainSlashPoolForRound",
     "inputs": [
       {
-        "name": "round",
+        "name": "modelId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "roundId",
         "type": "uint256",
         "internalType": "uint256"
       },
@@ -279,7 +284,12 @@
         "internalType": "uint256"
       },
       {
-        "name": "round",
+        "name": "modelId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "roundId",
         "type": "uint256",
         "internalType": "uint256"
       }
@@ -305,7 +315,12 @@
     "name": "slashPoolByRound",
     "inputs": [
       {
-        "name": "round",
+        "name": "modelId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "roundId",
         "type": "uint256",
         "internalType": "uint256"
       }
@@ -520,6 +535,18 @@
     "name": "Slashed",
     "inputs": [
       {
+        "name": "modelId",
+        "type": "uint256",
+        "indexed": true,
+        "internalType": "uint256"
+      },
+      {
+        "name": "roundId",
+        "type": "uint256",
+        "indexed": true,
+        "internalType": "uint256"
+      },
+      {
         "name": "client",
         "type": "address",
         "indexed": true,
@@ -529,12 +556,6 @@
         "name": "amount",
         "type": "uint256",
         "indexed": false,
-        "internalType": "uint256"
-      },
-      {
-        "name": "round",
-        "type": "uint256",
-        "indexed": true,
         "internalType": "uint256"
       }
     ],

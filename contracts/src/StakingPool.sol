@@ -20,11 +20,11 @@ contract StakingPool is AccessControl, ReentrancyGuard {
 
     mapping(address client => uint256 amount) public stakes;
     mapping(address client => uint256 blockNumber) public lockedUntilBlock;
-    mapping(uint256 round => uint256 amount) public slashPoolByRound;
+    mapping(uint256 modelId => mapping(uint256 roundId => uint256 amount)) public slashPoolByRound;
 
     event Staked(address indexed client, uint256 amount);
     event Withdrawn(address indexed client, uint256 amount);
-    event Slashed(address indexed client, uint256 amount, uint256 indexed round);
+    event Slashed(uint256 indexed modelId, uint256 indexed roundId, address indexed client, uint256 amount);
     event Locked(address indexed client, uint256 indexed untilBlock);
     event MinStakeUpdated(uint256 previousMinStake, uint256 newMinStake);
     event SlashPoolDrained(address indexed to, uint256 amount);
@@ -75,11 +75,12 @@ contract StakingPool is AccessControl, ReentrancyGuard {
         emit Withdrawn(msg.sender, amount);
     }
 
-    /// @notice Slashes a client stake and moves it into the slash pool for a round.
+    /// @notice Slashes a client stake and moves it into the slash pool for a model round.
     /// @param client Client whose stake should be slashed.
     /// @param amount Amount of stake to slash.
-    /// @param round Round that caused the slash.
-    function slash(address client, uint256 amount, uint256 round) external {
+    /// @param modelId Model that caused the slash.
+    /// @param roundId Round that caused the slash.
+    function slash(address client, uint256 amount, uint256 modelId, uint256 roundId) external {
         _requireRole(ORACLE_ROLE);
 
         uint256 currentStake = stakes[client];
@@ -87,9 +88,9 @@ contract StakingPool is AccessControl, ReentrancyGuard {
 
         stakes[client] = currentStake - amount;
         slashPool += amount;
-        slashPoolByRound[round] += amount;
+        slashPoolByRound[modelId][roundId] += amount;
 
-        emit Slashed(client, amount, round);
+        emit Slashed(modelId, roundId, client, amount);
     }
 
     /// @notice Locks a client until at least `blockNumber`.
@@ -119,19 +120,24 @@ contract StakingPool is AccessControl, ReentrancyGuard {
         emit SlashPoolDrained(to, amount);
     }
 
-    /// @notice Drains all slash-pool FLT attributable to one round.
-    /// @param round Round whose slash contribution should be drained.
+    /// @notice Drains all slash-pool FLT attributable to one model round.
+    /// @param modelId Model whose slash contribution should be drained.
+    /// @param roundId Round whose slash contribution should be drained.
     /// @param to Recipient of the drained FLT.
     /// @return amount Amount drained for the round.
-    function drainSlashPoolForRound(uint256 round, address to) external nonReentrant returns (uint256 amount) {
+    function drainSlashPoolForRound(uint256 modelId, uint256 roundId, address to)
+        external
+        nonReentrant
+        returns (uint256 amount)
+    {
         _requireRole(SLASH_DRAIN_ROLE);
         if (to == address(0)) revert ZeroAddress();
 
-        amount = slashPoolByRound[round];
+        amount = slashPoolByRound[modelId][roundId];
         if (amount == 0) return 0;
         if (slashPool < amount) revert InsufficientStake(address(this), slashPool, amount);
 
-        slashPoolByRound[round] = 0;
+        slashPoolByRound[modelId][roundId] = 0;
         slashPool -= amount;
         flt.safeTransfer(to, amount);
 

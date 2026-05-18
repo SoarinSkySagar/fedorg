@@ -7,6 +7,7 @@ from typing import Any
 import structlog
 from eth_account import Account
 from eth_account.signers.local import LocalAccount
+from eth_abi import encode
 from hexbytes import HexBytes
 from web3 import Web3
 from web3.types import TxParams, TxReceipt, Wei
@@ -34,6 +35,10 @@ class AggregatorWallet:
     def address(self) -> str:
         return str(self._account.address)
 
+    @property
+    def chain_id(self) -> int:
+        return int(self._w3.eth.chain_id)
+
     def sign_round_commit(
         self,
         model_id: int,
@@ -41,16 +46,15 @@ class AggregatorWallet:
         cid: str,
         participants: list[str],
         sizes: list[int],
+        chain_id: int | None = None,
     ) -> bytes:
         """Encode and sign a round-commit payload per the Solidity spec."""
-        from eth_account.messages import encode_defunct
-
-        encoded = Web3.solidity_keccak(
-            ["uint256", "uint256", "string", "address[]", "uint256[]"],
-            [model_id, round_id, cid, participants, sizes],
+        encoded = encode(
+            ["uint256", "uint256", "string", "address[]", "uint256[]", "uint256"],
+            [model_id, round_id, cid, participants, sizes, chain_id or self.chain_id],
         )
-        msg = encode_defunct(hexstr=encoded.hex())
-        signed = self._account.sign_message(msg)
+        digest = Web3.keccak(encoded)
+        signed = self._account.unsafe_sign_hash(digest)
         return bytes(signed.signature)
 
     async def send_tx(

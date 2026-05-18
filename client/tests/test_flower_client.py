@@ -64,7 +64,7 @@ def test_get_parameters_returns_list_of_ndarrays() -> None:
 def test_fit_returns_tuple_of_correct_types() -> None:
     client = _make_client()
     params = client.get_parameters(config={})
-    result = client.fit(params, config={"round_id": 1, "epochs": 1})
+    result = client.fit(params, config={"model_id": 1, "round_id": 1, "epochs": 1})
     assert isinstance(result, tuple) and len(result) == 3
     returned_params, num_examples, metrics = result
     assert all(isinstance(p, np.ndarray) for p in returned_params)
@@ -75,15 +75,23 @@ def test_fit_returns_tuple_of_correct_types() -> None:
 def test_fit_metrics_contain_required_keys() -> None:
     client = _make_client()
     params = client.get_parameters(config={})
-    _, _, metrics = client.fit(params, config={"round_id": 1})
-    for key in ("loss", "accuracy", "log_json", "nonce", "pot_hash", "pot_tx"):
+    _, _, metrics = client.fit(params, config={"model_id": 1, "round_id": 1})
+    for key in (
+        "loss",
+        "accuracy",
+        "log_json",
+        "nonce",
+        "pot_hash",
+        "pot_tx",
+        "client_address",
+    ):
         assert key in metrics, f"Missing key: {key}"
 
 
 def test_fit_pot_hash_is_valid_sha256_hex() -> None:
     client = _make_client()
     params = client.get_parameters(config={})
-    _, _, metrics = client.fit(params, config={"round_id": 1})
+    _, _, metrics = client.fit(params, config={"model_id": 1, "round_id": 1})
     pot_hash_hex = metrics["pot_hash"]
     assert isinstance(pot_hash_hex, str) and len(pot_hash_hex) == 64
     # Should be valid hex
@@ -93,7 +101,7 @@ def test_fit_pot_hash_is_valid_sha256_hex() -> None:
 def test_fit_nonce_is_32_byte_hex() -> None:
     client = _make_client()
     params = client.get_parameters(config={})
-    _, _, metrics = client.fit(params, config={"round_id": 1})
+    _, _, metrics = client.fit(params, config={"model_id": 1, "round_id": 1})
     nonce_hex = metrics["nonce"]
     assert isinstance(nonce_hex, str) and len(nonce_hex) == 64
 
@@ -101,7 +109,7 @@ def test_fit_nonce_is_32_byte_hex() -> None:
 def test_fit_log_json_is_valid_json_with_entries() -> None:
     client = _make_client()
     params = client.get_parameters(config={})
-    _, _, metrics = client.fit(params, config={"round_id": 1})
+    _, _, metrics = client.fit(params, config={"model_id": 1, "round_id": 1})
     log_dict = json.loads(str(metrics["log_json"]))
     assert "entries" in log_dict
     assert len(log_dict["entries"]) > 0
@@ -113,7 +121,7 @@ def test_fit_pot_hash_matches_log_and_nonce() -> None:
 
     client = _make_client()
     params = client.get_parameters(config={})
-    _, _, metrics = client.fit(params, config={"round_id": 1})
+    _, _, metrics = client.fit(params, config={"model_id": 1, "round_id": 1})
 
     log_dict = json.loads(str(metrics["log_json"]))
     nonce = bytes.fromhex(str(metrics["nonce"]))
@@ -127,7 +135,7 @@ def test_fit_pot_tx_equals_wallet_return_value() -> None:
     tx = "0x" + "cc" * 32
     client = _make_client(tx_hash=tx)
     params = client.get_parameters(config={})
-    _, _, metrics = client.fit(params, config={"round_id": 1})
+    _, _, metrics = client.fit(params, config={"model_id": 1, "round_id": 1})
     assert metrics["pot_tx"] == tx
 
 
@@ -139,24 +147,32 @@ def test_fit_pot_tx_equals_wallet_return_value() -> None:
 def test_fit_calls_commit_pot_exactly_once() -> None:
     client = _make_client()
     params = client.get_parameters(config={})
-    client.fit(params, config={"round_id": 5})
+    client.fit(params, config={"model_id": 1, "round_id": 5})
     client._wallet.commit_pot.assert_awaited_once()
 
 
 def test_fit_passes_correct_round_id_to_commit_pot() -> None:
     client = _make_client()
     params = client.get_parameters(config={})
-    client.fit(params, config={"round_id": 42})
+    client.fit(params, config={"model_id": 1, "round_id": 42})
     call_args = client._wallet.commit_pot.call_args
-    assert call_args[0][0] == 42
+    assert call_args[0][1] == 42
+
+
+def test_fit_passes_correct_model_id_to_commit_pot() -> None:
+    client = _make_client()
+    params = client.get_parameters(config={})
+    client.fit(params, config={"model_id": 7, "round_id": 1})
+    call_args = client._wallet.commit_pot.call_args
+    assert call_args[0][0] == 7
 
 
 def test_fit_passes_pot_hash_bytes_to_commit_pot() -> None:
     client = _make_client()
     params = client.get_parameters(config={})
-    _, _, metrics = client.fit(params, config={"round_id": 1})
+    _, _, metrics = client.fit(params, config={"model_id": 1, "round_id": 1})
     call_args = client._wallet.commit_pot.call_args
-    committed_hash: bytes = call_args[0][1]
+    committed_hash: bytes = call_args[0][2]
     assert isinstance(committed_hash, bytes) and len(committed_hash) == 32
     # Must match what was returned in metrics
     assert committed_hash.hex() == metrics["pot_hash"]

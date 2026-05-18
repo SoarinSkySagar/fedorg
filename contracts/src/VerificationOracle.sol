@@ -11,22 +11,37 @@ import {StakingPool} from "./StakingPool.sol";
 contract VerificationOracle is AccessControl, ReentrancyGuard {
     bytes32 public constant AGGREGATOR_ROLE = keccak256("AGGREGATOR_ROLE");
 
+    enum ParticipationStatus {
+        None,
+        Committed,
+        Confirmed,
+        Rejected
+    }
+
     StakingPool public immutable stakingPool;
     uint256 public slashAmount = 100 ether;
+    uint256 public participationLockBlocks = 100;
+    uint256 public penaltyLockBlocks = 100;
 
-    mapping(uint256 round => mapping(address client => bytes32 hash)) public potHashes;
-    mapping(uint256 round => mapping(address client => bool status)) public verified;
-    mapping(uint256 round => mapping(address client => bool status)) public rejected;
+    mapping(uint256 modelId => mapping(uint256 roundId => mapping(address client => bytes32 hash))) public potHashes;
+    mapping(uint256 modelId => mapping(uint256 roundId => mapping(address client => ParticipationStatus status))) public
+        participationStatus;
 
-    event PoTCommitted(uint256 indexed round, address indexed client, bytes32 hash);
-    event PoTConfirmed(uint256 indexed round, address indexed client);
-    event PoTRejected(uint256 indexed round, address indexed client, string reason);
+    event PoTCommitted(uint256 indexed modelId, uint256 indexed roundId, address indexed client, bytes32 hash);
+    event PoTConfirmed(uint256 indexed modelId, uint256 indexed roundId, address indexed client);
+    event PoTRejected(uint256 indexed modelId, uint256 indexed roundId, address indexed client, string reason);
     event SlashAmountUpdated(uint256 previousSlashAmount, uint256 newSlashAmount);
+    event ParticipationLockBlocksUpdated(uint256 previousLockBlocks, uint256 newLockBlocks);
+    event PenaltyLockBlocksUpdated(uint256 previousLockBlocks, uint256 newLockBlocks);
 
-    error AlreadyCommitted(uint256 round, address client);
+    error AlreadyCommitted(uint256 modelId, uint256 roundId, address client);
     error InsufficientStake(address client, uint256 have, uint256 want);
     error EmptyCommitment();
-    error NoCommitment(uint256 round, address client);
+    error NoCommitment(uint256 modelId, uint256 roundId, address client);
+    error InvalidParticipationStatus(
+        uint256 modelId, uint256 roundId, address client, ParticipationStatus current, ParticipationStatus expected
+    );
+    error StakeLocked(address client, uint256 lockedUntilBlock);
     error ZeroAddress();
 
     /// @notice Deploys the oracle for a staking pool.
@@ -45,52 +60,100 @@ contract VerificationOracle is AccessControl, ReentrancyGuard {
         emit SlashAmountUpdated(previousSlashAmount, newSlashAmount);
     }
 
-    /// @notice Commits a Proof-of-Training hash for a round.
-    /// @param round Round id.
+    /// @notice Updates the number of blocks a participant remains locked after committing PoT.
+    /// @param newLockBlocks New participation lock duration in blocks.
+    function setParticipationLockBlocks(uint256 newLockBlocks) external onlyRole(DEFAULT_ADMIN_ROLE) {
+        uint256 previousLockBlocks = participationLockBlocks;
+        participationLockBlocks = newLockBlocks;
+        emit ParticipationLockBlocksUpdated(previousLockBlocks, newLockBlocks);
+    }
+
+    /// @notice Updates the number of blocks a participant remains locked after rejection.
+    /// @param newLockBlocks New penalty lock duration in blocks.
+    function setPenaltyLockBlocks(uint256 newLockBlocks) external onlyRole(DEFAULT_ADMIN_ROLE) {
+        uint256 previousLockBlocks = penaltyLockBlocks;
+        penaltyLockBlocks = newLockBlocks;
+        emit PenaltyLockBlocksUpdated(previousLockBlocks, newLockBlocks);
+    }
+
+    /// @notice Commits a Proof-of-Training hash for a model round.
+    /// @param modelId Model id.
+    /// @param roundId Per-model round id.
     /// @param hash Commitment hash for the client's training log.
-    function commitPoT(uint256 round, bytes32 hash) external {
-        if (potHashes[round][msg.sender] != bytes32(0)) revert AlreadyCommitted(round, msg.sender);
+    function commitPoT(uint256 modelId, uint256 roundId, bytes32 hash) external {
+        if (participationStatus[modelId][roundId][msg.sender] != ParticipationStatus.None) {
+            revert AlreadyCommitted(modelId, roundId, msg.sender);
+        }
 
         uint256 stake = stakingPool.stakes(msg.sender);
         uint256 requiredStake = stakingPool.minStake();
         if (stake < requiredStake) revert InsufficientStake(msg.sender, stake, requiredStake);
         if (hash == bytes32(0)) revert EmptyCommitment();
 
-        potHashes[round][msg.sender] = hash;
-        emit PoTCommitted(round, msg.sender, hash);
+        uint256 lockedUntil = stakingPool.lockedUntilBlock(msg.sender);
+        if (block.number <= lockedUntil) revert StakeLocked(msg.sender, lockedUntil);
+
+        potHashes[modelId][roundId][msg.sender] = hash;
+        participationStatus[modelId][roundId][msg.sender] = ParticipationStatus.Committed;
+        stakingPool.lockUntil(msg.sender, block.number + participationLockBlocks);
+
+        emit PoTCommitted(modelId, roundId, msg.sender, hash);
     }
 
     /// @notice Confirms a client's Proof-of-Training commitment as valid.
-    /// @param round Round id.
+    /// @param modelId Model id.
+    /// @param roundId Per-model round id.
     /// @param client Client whose commitment is valid.
-    function confirmValid(uint256 round, address client) external onlyRole(AGGREGATOR_ROLE) {
-        _requireCommitment(round, client);
-        verified[round][client] = true;
-        rejected[round][client] = false;
-        emit PoTConfirmed(round, client);
+    function confirmValid(uint256 modelId, uint256 roundId, address client) external onlyRole(AGGREGATOR_ROLE) {
+        _requireStatus(modelId, roundId, client, ParticipationStatus.Committed);
+        participationStatus[modelId][roundId][client] = ParticipationStatus.Confirmed;
+        emit PoTConfirmed(modelId, roundId, client);
     }
 
     /// @notice Rejects a client's Proof-of-Training commitment, slashes stake, and locks participation.
-    /// @param round Round id.
+    /// @param modelId Model id.
+    /// @param roundId Per-model round id.
     /// @param client Client whose commitment is invalid.
     /// @param reason Human-readable rejection reason for off-chain audit views.
-    function reportInvalid(uint256 round, address client, string calldata reason)
+    function reportInvalid(uint256 modelId, uint256 roundId, address client, string calldata reason)
         external
         nonReentrant
         onlyRole(AGGREGATOR_ROLE)
     {
-        _requireCommitment(round, client);
+        _requireStatus(modelId, roundId, client, ParticipationStatus.Committed);
 
-        verified[round][client] = false;
-        rejected[round][client] = true;
+        participationStatus[modelId][roundId][client] = ParticipationStatus.Rejected;
 
-        stakingPool.slash(client, slashAmount, round);
-        stakingPool.lockUntil(client, block.number + 100);
+        stakingPool.slash(client, slashAmount, modelId, roundId);
+        stakingPool.lockUntil(client, block.number + penaltyLockBlocks);
 
-        emit PoTRejected(round, client, reason);
+        emit PoTRejected(modelId, roundId, client, reason);
     }
 
-    function _requireCommitment(uint256 round, address client) private view {
-        if (potHashes[round][client] == bytes32(0)) revert NoCommitment(round, client);
+    /// @notice Returns whether a client is confirmed for a model round.
+    /// @param modelId Model id.
+    /// @param roundId Per-model round id.
+    /// @param client Client address.
+    /// @return status True if the client is confirmed.
+    function verified(uint256 modelId, uint256 roundId, address client) external view returns (bool status) {
+        return participationStatus[modelId][roundId][client] == ParticipationStatus.Confirmed;
+    }
+
+    /// @notice Returns whether a client is rejected for a model round.
+    /// @param modelId Model id.
+    /// @param roundId Per-model round id.
+    /// @param client Client address.
+    /// @return status True if the client is rejected.
+    function rejected(uint256 modelId, uint256 roundId, address client) external view returns (bool status) {
+        return participationStatus[modelId][roundId][client] == ParticipationStatus.Rejected;
+    }
+
+    function _requireStatus(uint256 modelId, uint256 roundId, address client, ParticipationStatus expected)
+        private
+        view
+    {
+        ParticipationStatus current = participationStatus[modelId][roundId][client];
+        if (current == ParticipationStatus.None) revert NoCommitment(modelId, roundId, client);
+        if (current != expected) revert InvalidParticipationStatus(modelId, roundId, client, current, expected);
     }
 }

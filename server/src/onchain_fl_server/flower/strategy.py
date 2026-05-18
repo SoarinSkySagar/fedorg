@@ -6,7 +6,7 @@ from typing import Any
 
 import structlog
 import torch
-from flwr.common import FitRes, Parameters, Scalar
+from flwr.common import FitIns, FitRes, Parameters, Scalar
 from flwr.server.client_proxy import ClientProxy
 from flwr.server.strategy import FedAvg
 
@@ -76,6 +76,21 @@ class PoTFedAvg(FedAvg):
 
         return aggregated, metrics
 
+    def configure_fit(
+        self,
+        server_round: int,
+        parameters: Parameters,
+        client_manager: Any,
+    ) -> list[tuple[ClientProxy, FitIns]]:
+        instructions = super().configure_fit(server_round, parameters, client_manager)
+        configured: list[tuple[ClientProxy, FitIns]] = []
+        for client, fit_ins in instructions:
+            config = dict(fit_ins.config)
+            config["model_id"] = self._model_id
+            config["round_id"] = server_round
+            configured.append((client, FitIns(fit_ins.parameters, config)))
+        return configured
+
     async def _verify_and_filter(
         self,
         server_round: int,
@@ -91,7 +106,7 @@ class PoTFedAvg(FedAvg):
 
             pot_hash_hex = fit_res.metrics.get("pot_hash", "")
             nonce_hex = fit_res.metrics.get("nonce", "")
-            log_json = fit_res.metrics.get("training_log", "{}")
+            log_json = fit_res.metrics.get("training_log", fit_res.metrics.get("log_json", "{}"))
 
             if not isinstance(pot_hash_hex, str):
                 pot_hash_hex = str(pot_hash_hex)
@@ -111,18 +126,18 @@ class PoTFedAvg(FedAvg):
                     client=client_address,
                     error=str(exc),
                 )
-                await report_pot_invalid(server_round, client_address, "metadata_parse_error")
+                await report_pot_invalid(self._model_id, server_round, client_address, "metadata_parse_error")
                 continue
 
             # Verify on-chain commitment matches
-            on_chain_hash: bytes = oracle.functions.potHashes(server_round, client_address).call()
+            on_chain_hash: bytes = oracle.functions.potHashes(self._model_id, server_round, client_address).call()
             if on_chain_hash != commitment:
                 logger.warning(
                     "pot_commitment_mismatch",
                     client=client_address,
                     round=server_round,
                 )
-                await report_pot_invalid(server_round, client_address, "commitment_mismatch")
+                await report_pot_invalid(self._model_id, server_round, client_address, "commitment_mismatch")
                 continue
 
             # Compute delta from submitted vs current global params
@@ -143,10 +158,10 @@ class PoTFedAvg(FedAvg):
                     client=client_address,
                     failures=result.failures,
                 )
-                await report_pot_invalid(server_round, client_address, reason)
+                await report_pot_invalid(self._model_id, server_round, client_address, reason)
                 continue
 
-            await confirm_pot_valid(server_round, client_address)
+            await confirm_pot_valid(self._model_id, server_round, client_address)
             surviving.append((client_proxy, fit_res))
 
         return surviving
@@ -173,5 +188,5 @@ class PoTFedAvg(FedAvg):
             participants.append(str(addr))
             sizes.append(int(fit_res.num_examples))
 
-        await commit_round(self._model_id, cid, participants, sizes)
+        await commit_round(self._model_id, server_round, cid, participants, sizes)
         logger.info("round_committed", server_round=server_round, cid=cid)

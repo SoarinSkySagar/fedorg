@@ -1,0 +1,13 @@
+{
+  "buildCommand": "pnpm --filter frontend build",
+  "outputDirectory": "frontend/.next",
+  "installCommand": "pnpm install --frozen-lockfile",
+  "framework": "nextjs",
+  "env": {
+    "NEXT_PUBLIC_BASE_SEPOLIA_RPC_URL": "@base_sepolia_rpc_url",
+    "NEXT_PUBLIC_AGGREGATOR_URL": "@aggregator_url",
+    "NEXT_PUBLIC_INDEXER_GRAPHQL_URL": "@indexer_graphql_url",
+    "NEXT_PUBLIC_IPFS_GATEWAY": "@ipfs_gateway",
+    "AUTH_SECRET": "@auth_secret"
+  }
+}

@@ -65,8 +65,14 @@ class FLClient(NumPyClient):
           - nonce: hex-encoded 32-byte nonce
           - pot_hash: hex-encoded 32-byte commitment hash
           - pot_tx: on-chain tx hash (or "" if already committed)
+          - client_address: committing account address
         """
+        model_id = int(config.get("model_id", 0))
         round_id = int(config.get("round_id", 0))
+        if model_id <= 0:
+            raise ValueError("Flower fit config must include a positive model_id")
+        if round_id <= 0:
+            raise ValueError("Flower fit config must include a positive round_id")
 
         self._trainer.set_parameters(parameters)
 
@@ -80,16 +86,17 @@ class FLClient(NumPyClient):
 
         logger.info(
             "fit_complete_committing_pot",
+            model_id=model_id,
             round_id=round_id,
             pot_hash=pot_hash.hex(),
         )
 
         # Commit on-chain and WAIT for confirmation
         pot_tx = asyncio.get_event_loop().run_until_complete(
-            self._wallet.commit_pot(round_id, pot_hash)
+            self._wallet.commit_pot(model_id, round_id, pot_hash)
         )
 
-        logger.info("pot_committed_on_chain", round_id=round_id, tx=pot_tx)
+        logger.info("pot_committed_on_chain", model_id=model_id, round_id=round_id, tx=pot_tx)
 
         num_examples = int(train_metrics.get("num_examples", 0))
         metrics: dict[str, Scalar] = {
@@ -99,6 +106,7 @@ class FLClient(NumPyClient):
             "nonce": nonce.hex(),
             "pot_hash": pot_hash.hex(),
             "pot_tx": pot_tx,
+            "client_address": self._wallet.address,
         }
         return self._trainer.get_parameters(), num_examples, metrics
 

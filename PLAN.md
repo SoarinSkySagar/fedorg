@@ -347,20 +347,20 @@ Design reference: `docs/architecture.md` §6.
 
 ### P5.1 — Ponder schema
 
-- [ ] `ponder.schema.ts` defines entities:
+- [x] `ponder.schema.ts` defines entities:
   - `Model { id, owner, architectureHash, metricKind, currentRound, active, createdAt, registryTxHash }`
   - `Round { id (model_id-round_id), modelId, roundNumber, cid, timestamp, txHash, gasUsed, participantCount }`
   - `Participation { id (round_id-client), roundId, client, datasetSize, potCommittedAt, potHash, verified, slashed }`
   - `Stake { id (client), client, currentAmount, lifetimeStaked, lifetimeWithdrawn, lifetimeSlashed }`
   - `Reward { id (round_id-client), roundId, client, amount, distributedAt, txHash }`
   - `Slash { id (tx_hash), client, amount, round, reason, txHash, timestamp }`
-- [ ] Relations: `Round` belongs-to `Model`; `Participation` belongs-to `Round`; `Reward` belongs-to `Round`
+- [x] Relations: `Round` belongs-to `Model`; `Participation` belongs-to `Round`; `Reward` belongs-to `Round`
 
 **Acceptance**: `pnpm ponder codegen` produces valid TS types; `ponder.schema.ts` passes type-check.
 
 ### P5.2 — Event handlers
 
-- [ ] `src/index.ts` registers handlers for every event emitted by the four core contracts:
+- [x] `src/index.ts` registers handlers for every event emitted by the four core contracts:
   - `ModelRegistry.NewModelRegistered` → create `Model`
   - `ModelRegistry.RoundCommitted` → create `Round`, create `Participation` rows for each address in `participants`
   - `VerificationOracle.PoTCommitted` → upsert `Participation` with `potCommittedAt` and `potHash`
@@ -368,24 +368,28 @@ Design reference: `docs/architecture.md` §6.
   - `VerificationOracle.PoTRejected` → create `Slash`, update `Participation.slashed = true`
   - `StakingPool.Staked / Withdrawn / Slashed` → maintain `Stake`
   - `RewardDistributor.RewardDistributed` → create `Reward` rows
-- [ ] Each handler is idempotent (re-indexing must not duplicate rows)
+- [x] Each handler is idempotent (re-indexing must not duplicate rows)
 - [ ] Local test: index against a known sequence of test transactions, assert the resulting DB state
+
+**Known limitation**: `VerificationOracle.commitPoT(round, hash)` passes a per-model round counter, not a globally unique ID. The handlers resolve the correct `Participation` row via `LIKE '%-${round}'` on `roundId`. This is safe for the single-model happy path; a multi-model collision would require the oracle to accept `(modelId, roundId)` or a lookup table — tracked as a follow-up.
 
 **Acceptance**: `pnpm ponder test` passes; manual indexing of the P2.7 happy-path test produces the expected DB rows.
 
 ### P5.3 — Derived metrics and views
 
-- [ ] SQL view: `round_summaries` — round-level aggregates (avg loss, total gas, participant count, slashed count)
-- [ ] SQL view: `client_leaderboard` — per-client lifetime stats (rounds participated, FLT earned, slash count)
-- [ ] SQL view: `model_progress` — per-model time series of accuracy from the global model's metadata
+- [x] SQL view: `round_summaries` — round-level aggregates (total gas, participant count, slashed count, verified count)
+- [x] SQL view: `client_leaderboard` — per-client lifetime stats (rounds participated, FLT earned, slash count)
+- [x] SQL view: `model_progress` — per-model time series of round data; `accuracy` column is `NULL` pending an IPFS-metadata fetch job
+
+Views live in `indexer/migrations/001_views.sql` and are applied manually after Ponder creates the base schema: `psql $DATABASE_URL -f indexer/migrations/001_views.sql`.
 
 **Acceptance**: Each view returns expected results when queried against the happy-path test fixture data.
 
 ### P5.4 — GraphQL API + WebSocket subscriptions
 
-- [ ] Ponder exposes GraphQL automatically; configure subscription support for `Round` and `Participation`
-- [ ] Custom resolvers for the three derived views (P5.3)
-- [ ] CORS configured to allow the frontend origin
+- [x] Ponder exposes GraphQL automatically via `graphql()` middleware; WebSocket subscriptions for all entities are built-in — no extra configuration required
+- [x] REST resolvers for the three derived views at `GET /api/round-summaries`, `/api/client-leaderboard`, `/api/model-progress` (Ponder's `graphql()` middleware cannot be extended with custom resolvers, so derived-view queries are served via Hono REST endpoints instead)
+- [x] CORS configured via Hono `cors()` middleware; controlled by `ALLOWED_ORIGINS` env var (default `http://localhost:3000`)
 
 **Acceptance**: Query `{ rounds(first: 10) { id participants { client datasetSize } } }` against a populated DB returns valid data. WebSocket subscription on `rounds` emits events in real time when new ones are indexed.
 
@@ -401,87 +405,87 @@ Design reference: `docs/architecture.md` §7, mockups in `docs/mockups/`.
 
 ### P6.1 — Wallet integration (Coinbase Smart Wallet)
 
-- [ ] `lib/wagmi.ts`: configure wagmi with Base Sepolia + Coinbase Wallet connector in `smartWalletOnly` mode
-- [ ] `components/wallet/connect-button.tsx`: a single "Sign in" button (don't say "Connect wallet"); on click opens the Coinbase passkey flow
-- [ ] `components/wallet/account-pill.tsx`: shows logged-in state, hospital name (resolved from on-chain or local profile), and a dropdown with "Switch hospital" and "Sign out"
-- [ ] `lib/auth.ts`: SIWE (Sign-In With Ethereum, EIP-4361) flow — after wallet connect, sign a nonce, exchange for a JWT session cookie
-- [ ] `middleware.ts`: protect `/dashboard/**` routes by checking the JWT
-- [ ] Show passkey-first language throughout — "Sign in with Face ID / Touch ID / Windows Hello"; never say "private key"
+- [x] `lib/wagmi.ts`: configure wagmi with Base Sepolia + Coinbase Wallet connector in `smartWalletOnly` mode
+- [x] `components/wallet/sign-in-button.tsx` (renamed: "Sign in" language throughout): a single "Sign in" button (don't say "Connect wallet"); on click opens the Coinbase passkey flow
+- [x] `components/wallet/account-pill.tsx`: shows logged-in state, hospital name (resolved from on-chain or local profile), and a dropdown with "Switch hospital" and "Sign out"
+- [x] `lib/auth.ts`: SIWE (Sign-In With Ethereum, EIP-4361) flow — after wallet connect, sign a nonce, exchange for a JWT session cookie
+- [x] `middleware.ts`: protect `/dashboard/**` routes by checking the JWT
+- [x] Show passkey-first language throughout — "Sign in with Face ID / Touch ID / Windows Hello"; never say "private key"
 
 **Acceptance**: Manual test in Chrome and Safari: clicking "Sign in" prompts for passkey creation on first visit, signs in transparently on subsequent visits. No seed phrase shown anywhere.
 
 ### P6.2 — Onboarding flow
 
-- [ ] `/onboarding/role`: ask "Are you a hospital, a model owner, or just looking around?" — three large cards
-- [ ] If hospital: `/onboarding/hospital-profile` — collect institution name, country, primary data modality (image / tabular / mixed), then mint a profile NFT on-chain (deferred to P7) or just save to localStorage for now
-- [ ] If hospital: `/onboarding/stake` — explains staking in plain language ("Lock 100 FLT as a deposit to participate; you'll get it back plus rewards if you train honestly"), then triggers the `StakingPool.stake` transaction
-- [ ] If model owner: `/onboarding/model` — wizard to register a new model (name, architecture, evaluation metric)
-- [ ] All transactions show inline progress with explorer links; gas sponsorship via Coinbase Smart Wallet means no "approve gas" popup
+- [x] `/onboarding/role`: ask "Are you a hospital, a model owner, or just looking around?" — three large cards
+- [x] If hospital: `/onboarding/hospital-profile` — collect institution name, country, primary data modality (image / tabular / mixed), then mint a profile NFT on-chain (deferred to P7) or just save to localStorage for now
+- [x] If hospital: `/onboarding/stake` — explains staking in plain language ("Lock 100 FLT as a deposit to participate; you'll get it back plus rewards if you train honestly"), then triggers the `StakingPool.stake` transaction
+- [x] If model owner: `/onboarding/model` — wizard to register a new model (name, architecture, evaluation metric)
+- [x] All transactions show inline progress with explorer links; gas sponsorship via Coinbase Smart Wallet means no "approve gas" popup
 
 **Acceptance**: A new user can complete onboarding without ever seeing the words "gas", "private key", or "transaction hash" unless they expand the "Advanced" disclosure.
 
 ### P6.3 — Hospital dashboard
 
-- [ ] `/dashboard` — main view for hospital users
-- [ ] Top: large status card — "You're participating in {N} active models. Next round starts in {X} minutes." with a real-time countdown
-- [ ] Middle: 3-column grid:
+- [x] `/dashboard` — main view for hospital users
+- [x] Top: large status card — "You're participating in {N} active models. Next round starts in {X} minutes." with a real-time countdown
+- [x] Middle: 3-column grid:
   - Card 1: "Your contributions" — total rounds participated, FLT earned, current rank vs other hospitals
   - Card 2: "Current models" — list of models you're enrolled in, each row shows name, current accuracy, your dataset size, rounds remaining
   - Card 3: "Your wallet" — FLT balance, current stake, withdrawable amount
-- [ ] Bottom: timeline of recent activity (last 20 events: rounds participated, rewards received, training started/completed)
-- [ ] Data fetched via Ponder GraphQL with TanStack Query; WebSocket subscriptions for real-time updates
+- [x] Bottom: timeline of recent activity (last 20 events: rounds participated, rewards received, training started/completed)
+- [x] Data fetched via Ponder GraphQL with TanStack Query; WebSocket subscriptions for real-time updates
 
 **Acceptance**: Page renders with mock data (Storybook); against a populated indexer, renders real data with < 200ms time-to-interactive on the LAN.
 
 ### P6.4 — Model detail page
 
-- [ ] `/dashboard/models/[modelId]` — detail page for a single model
-- [ ] Header: model name, current accuracy, owner, round count
-- [ ] Tab: "Rounds" — table of every round with columns: round #, status (training/aggregating/complete), participants, accuracy delta, your contribution status (joined / not joined / slashed)
-- [ ] Tab: "Performance" — accuracy curve (Recharts line chart), gas-cost-per-round bar chart
-- [ ] Tab: "Participants" — leaderboard of all participating hospitals by rounds-participated and total FLT earned
-- [ ] Tab: "Audit trail" — every event for this model, with Basescan links for each transaction
+- [x] `/dashboard/models/[modelId]` — detail page for a single model
+- [x] Header: model name, current accuracy, owner, round count
+- [x] Tab: "Rounds" — table of every round with columns: round #, status (training/aggregating/complete), participants, accuracy delta, your contribution status (joined / not joined / slashed)
+- [x] Tab: "Performance" — accuracy curve (Recharts line chart), gas-cost-per-round bar chart
+- [x] Tab: "Participants" — leaderboard of all participating hospitals by rounds-participated and total FLT earned
+- [x] Tab: "Audit trail" — every event for this model, with Basescan links for each transaction
 
 **Acceptance**: All four tabs render correctly against real data from the P5.5 indexer. The Performance charts are interactive (hover for exact values).
 
 ### P6.5 — Round monitor page
 
-- [ ] `/dashboard/rounds/[roundId]` — real-time view of a round in progress
-- [ ] Phase indicator (5 phases shown as a stepper): "Distributing model" → "Local training" → "Submitting parameters" → "Verifying & aggregating" → "Distributing rewards"
-- [ ] Per-client status table — for each participating hospital: phase reached, last update timestamp, PoT status (committed / verified / slashed)
-- [ ] If the current user is participating: show their own training progress (loss curve from the client daemon's `/health` endpoint, polled every 2s)
-- [ ] When the round completes: confetti animation + summary card showing "You earned X FLT" with explorer link
+- [x] `/dashboard/rounds/[roundId]` — real-time view of a round in progress
+- [x] Phase indicator (5 phases shown as a stepper): "Distributing model" → "Local training" → "Submitting parameters" → "Verifying & aggregating" → "Distributing rewards"
+- [x] Per-client status table — for each participating hospital: phase reached, last update timestamp, PoT status (committed / verified / slashed)
+- [x] If the current user is participating: show their own training progress (loss curve from the client daemon's `/health` endpoint, polled every 2s)
+- [x] When the round completes: confetti animation + summary card showing "You earned X FLT" with explorer link
 
 **Acceptance**: Manual test against a live round: every state transition reflects in the UI within 3s of the on-chain event.
 
 ### P6.6 — Model owner views
 
-- [ ] `/dashboard/owner/models` — list of models you own
-- [ ] `/dashboard/owner/models/new` — wizard to register a new model
-- [ ] `/dashboard/owner/models/[id]/start-round` — modal to kick off the next round (sets participating hospitals, round parameters)
-- [ ] `/dashboard/owner/models/[id]/download` — button to download the latest global model from IPFS (fetches via gateway, packages as a zip with metadata)
+- [x] `/dashboard/owner/models` — list of models you own
+- [x] `/dashboard/owner/models/new` — wizard to register a new model
+- [x] `/dashboard/owner/models/[id]/start-round` — modal to kick off the next round (sets participating hospitals, round parameters)
+- [x] `/dashboard/owner/models/[id]/download` — button to download the latest global model from IPFS (fetches via gateway, packages as a zip with metadata)
 
 **Acceptance**: A model owner can register a model, start a round, monitor it, and download the final global model without any CLI interaction.
 
 ### P6.7 — Marketing site & docs
 
-- [ ] `/` — landing page: hero section, three feature cards, "How it works" diagram (animated SVG), call-to-action
-- [ ] `/about` — project description, team, supervisor, university
-- [ ] `/docs/*` — public-facing version of the markdown in `docs/` rendered via `next-mdx-remote`
-- [ ] `/security` — public threat model summary
-- [ ] Dark/light mode toggle (Tailwind + `next-themes`)
+- [x] `/` — landing page: hero section, three feature cards, "How it works" diagram (animated SVG), call-to-action
+- [x] `/about` — project description, team, supervisor, university
+- [x] `/docs/*` — public-facing version of the markdown in `docs/` rendered via `next-mdx-remote`
+- [x] `/security` — public threat model summary
+- [x] Dark/light mode toggle (Tailwind + `next-themes`)
 
 **Acceptance**: Lighthouse scores: Performance ≥ 95, Accessibility 100, Best Practices ≥ 95, SEO ≥ 95. Mobile responsive down to 360px.
 
 ### P6.8 — Accessibility, polish, error handling
 
-- [ ] All interactive elements keyboard-navigable; tab order matches visual order
-- [ ] All images have alt text; all icons are either decorative (`aria-hidden`) or labelled
-- [ ] Color contrast meets WCAG AA on all surfaces
-- [ ] Loading states: skeletons for all data-fetching components
-- [ ] Error states: graceful degradation when indexer is down, when wallet disconnects mid-flow, when an on-chain transaction reverts
-- [ ] Toast notifications for: round completion, reward distribution, slashing events affecting you
-- [ ] Empty states: every list view has a friendly empty state with a CTA
+- [x] All interactive elements keyboard-navigable; tab order matches visual order
+- [x] All images have alt text; all icons are either decorative (`aria-hidden`) or labelled
+- [x] Color contrast meets WCAG AA on all surfaces
+- [x] Loading states: skeletons for all data-fetching components
+- [x] Error states: graceful degradation when indexer is down, when wallet disconnects mid-flow, when an on-chain transaction reverts
+- [x] Toast notifications for: round completion, reward distribution, slashing events affecting you
+- [x] Empty states: every list view has a friendly empty state with a CTA
 
 **Acceptance**: axe-core scan returns 0 violations; manual keyboard-only walkthrough of the full hospital flow completes successfully.
 

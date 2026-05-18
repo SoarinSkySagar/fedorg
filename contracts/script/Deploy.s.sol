@@ -12,13 +12,17 @@ import {GVT} from "../src/tokens/GVT.sol";
 
 /// @title Phase 2 Deployment Script
 /// @notice Deploys the core protocol stack and writes `deployments/<chainId>.json`.
-/// @dev Reads DEPLOYER_PRIVATE_KEY from the environment. AGGREGATOR_ROLE is intentionally granted
-/// to address(0); the deployer must later grant the real aggregator address with `cast` once known.
+/// @dev Reads DEPLOYER_PRIVATE_KEY and AGGREGATOR_ADDRESS from the environment. Optional
+/// BOOTSTRAP_RECIPIENTS and BOOTSTRAP_AMOUNT mint initial FLT for local/testnet participation.
 contract Deploy is Script {
     /// @notice Deploys FLT, GVT, ModelRegistry, StakingPool, VerificationOracle, and RewardDistributor.
     function run() external {
         uint256 deployerPrivateKey = vm.envUint("DEPLOYER_PRIVATE_KEY");
         address deployer = vm.addr(deployerPrivateKey);
+        address aggregator = vm.envAddress("AGGREGATOR_ADDRESS");
+        require(aggregator != address(0), "AGGREGATOR_ADDRESS is zero");
+        address[] memory bootstrapRecipients = vm.envOr("BOOTSTRAP_RECIPIENTS", ",", new address[](0));
+        uint256 bootstrapAmount = vm.envOr("BOOTSTRAP_AMOUNT", uint256(0));
         uint256 deploymentBlock = block.number + 1;
 
         vm.startBroadcast(deployerPrivateKey);
@@ -31,9 +35,18 @@ contract Deploy is Script {
         RewardDistributor rewardDistributor = new RewardDistributor(flt, modelRegistry, verificationOracle, stakingPool);
 
         flt.grantRole(flt.MINTER_ROLE(), address(rewardDistributor));
+        if (bootstrapRecipients.length > 0) {
+            require(bootstrapAmount > 0, "BOOTSTRAP_AMOUNT is zero");
+            flt.grantRole(flt.MINTER_ROLE(), deployer);
+            for (uint256 i = 0; i < bootstrapRecipients.length; i++) {
+                require(bootstrapRecipients[i] != address(0), "bootstrap recipient is zero");
+                flt.mint(bootstrapRecipients[i], bootstrapAmount);
+            }
+            flt.revokeRole(flt.MINTER_ROLE(), deployer);
+        }
         stakingPool.grantRole(stakingPool.ORACLE_ROLE(), address(verificationOracle));
         stakingPool.grantRole(stakingPool.SLASH_DRAIN_ROLE(), address(rewardDistributor));
-        verificationOracle.grantRole(verificationOracle.AGGREGATOR_ROLE(), address(0));
+        verificationOracle.grantRole(verificationOracle.AGGREGATOR_ROLE(), aggregator);
 
         vm.stopBroadcast();
 
@@ -41,6 +54,8 @@ contract Deploy is Script {
         string memory json = vm.serializeUint(object, "chainId", block.chainid);
         json = vm.serializeUint(object, "deploymentBlock", deploymentBlock);
         json = vm.serializeAddress(object, "deployer", deployer);
+        json = vm.serializeAddress(object, "aggregator", aggregator);
+        json = vm.serializeUint(object, "bootstrapAmount", bootstrapAmount);
         json = vm.serializeAddress(object, "FLT", address(flt));
         json = vm.serializeAddress(object, "GVT", address(gvt));
         json = vm.serializeAddress(object, "ModelRegistry", address(modelRegistry));

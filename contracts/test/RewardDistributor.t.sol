@@ -106,6 +106,18 @@ contract RewardDistributorTest is Test {
         rewardDistributor.distribute(modelId, 1);
     }
 
+    function test_distribute_excludesVerifiedZeroSizeParticipantFromRemainder() public {
+        address[] memory participants = _threeParticipants();
+        uint256[] memory sizes = _sizes(1, 2, 0);
+        uint256 modelId = _readyRound(participants, sizes, _verified(true, true, true), _verified(false, false, false));
+
+        rewardDistributor.distribute(modelId, 1);
+
+        assertEq(flt.balanceOf(alice), 33.333333333333333333 ether);
+        assertEq(flt.balanceOf(bob), 66.666666666666666667 ether);
+        assertEq(flt.balanceOf(carol), 0);
+    }
+
     function test_distribute_beforeRoundCommit_reverts() public {
         bytes32 architectureHash = sha256("arch");
         vm.prank(owner);
@@ -129,7 +141,7 @@ contract RewardDistributorTest is Test {
         assertEq(flt.balanceOf(alice) - beforeAlice, 200 ether);
         assertEq(flt.balanceOf(bob), 0);
         assertEq(stakingPool.slashPool(), 0);
-        assertEq(stakingPool.slashPoolByRound(1), 0);
+        assertEq(stakingPool.slashPoolByRound(modelId, 1), 0);
         assertEq(flt.balanceOf(address(rewardDistributor)), 0);
     }
 
@@ -200,14 +212,14 @@ contract RewardDistributorTest is Test {
         for (uint256 i = 0; i < participants.length; i++) {
             _stake(participants[i], stakingPool.minStake());
             vm.prank(participants[i]);
-            verificationOracle.commitPoT(1, keccak256(abi.encode("log", participants[i])));
+            verificationOracle.commitPoT(modelId, 1, keccak256(abi.encode("log", participants[i])));
 
             if (verified[i]) {
                 vm.prank(aggregator);
-                verificationOracle.confirmValid(1, participants[i]);
+                verificationOracle.confirmValid(modelId, 1, participants[i]);
             } else if (slashed[i]) {
                 vm.prank(aggregator);
-                verificationOracle.reportInvalid(1, participants[i], "invalid");
+                verificationOracle.reportInvalid(modelId, 1, participants[i], "invalid");
             }
         }
 

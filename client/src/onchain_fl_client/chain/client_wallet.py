@@ -164,10 +164,10 @@ class ClientWallet:
         logger.info("staked", amount=amount, tx=tx_hash)
         return tx_hash
 
-    async def commit_pot(self, round_id: int, pot_hash: bytes) -> str:
-        """Commit a PoT hash for *round_id* on-chain.
+    async def commit_pot(self, model_id: int, round_id: int, pot_hash: bytes) -> str:
+        """Commit a PoT hash for *model_id* and *round_id* on-chain.
 
-        Idempotent: if potHashes[round][self] is already set to this hash,
+        Idempotent: if potHashes[model][round][self] is already set to this hash,
         skips the tx and returns "".  Waits for tx confirmation before
         returning so the caller can be certain the commitment is on-chain.
         """
@@ -175,18 +175,18 @@ class ClientWallet:
             raise RuntimeError("VerificationOracle contract not configured")
 
         # Check if already committed
-        existing: bytes = self._oracle.functions.potHashes(round_id, self._account.address).call()
+        existing: bytes = self._oracle.functions.potHashes(model_id, round_id, self._account.address).call()
         if existing == pot_hash:
-            logger.info("pot_already_committed", round_id=round_id)
+            logger.info("pot_already_committed", model_id=model_id, round_id=round_id)
             return ""
         if existing != b"\x00" * 32:
             raise RuntimeError(
-                f"Round {round_id}: already committed a different hash {existing.hex()}"
+                f"Model {model_id} round {round_id}: already committed a different hash {existing.hex()}"
             )
 
-        fn = self._oracle.functions.commitPoT(round_id, pot_hash)
+        fn = self._oracle.functions.commitPoT(model_id, round_id, pot_hash)
         tx_hash = await self._send_tx(fn)
-        logger.info("pot_committed", round_id=round_id, hash=pot_hash.hex(), tx=tx_hash)
+        logger.info("pot_committed", model_id=model_id, round_id=round_id, hash=pot_hash.hex(), tx=tx_hash)
         return tx_hash
 
     # ------------------------------------------------------------------

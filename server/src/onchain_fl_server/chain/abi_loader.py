@@ -5,8 +5,8 @@ from pathlib import Path
 from typing import Any
 
 # Resolve the monorepo root relative to this file's location:
-# server/src/onchain_fl_server/chain/abi_loader.py  →  ../../../../shared/abis/
-_DEFAULT_ABI_DIR = Path(__file__).resolve().parents[5] / "shared" / "abis"
+# server/src/onchain_fl_server/chain/abi_loader.py -> ../../../../shared/abis/
+_DEFAULT_ABI_DIR = Path(__file__).resolve().parents[4] / "shared" / "abis"
 
 
 def load_abi(contract_name: str, abi_dir: Path | None = None) -> list[dict[str, Any]]:

@@ -42,10 +42,10 @@ contract HappyPathTest is Test {
         address[] memory participants = _participants();
         uint256[] memory sizes = _sizes();
 
-        _commitPoTForAll(participants);
+        _commitPoTForAll(modelId, participants);
         for (uint256 i = 0; i < participants.length; i++) {
             vm.prank(aggregatorAddress);
-            verificationOracle.confirmValid(1, participants[i]);
+            verificationOracle.confirmValid(modelId, 1, participants[i]);
         }
 
         bytes memory signature = _signRound(modelId, 1, "QmTestCID", participants, sizes);
@@ -74,16 +74,16 @@ contract HappyPathTest is Test {
         address[] memory participants = _participants();
         uint256[] memory sizes = _sizes();
 
-        _commitPoTForAll(participants);
+        _commitPoTForAll(modelId, participants);
 
         vm.prank(aggregatorAddress);
-        verificationOracle.confirmValid(1, alice);
+        verificationOracle.confirmValid(modelId, 1, alice);
         vm.prank(aggregatorAddress);
-        verificationOracle.confirmValid(1, bob);
+        verificationOracle.confirmValid(modelId, 1, bob);
         vm.prank(aggregatorAddress);
-        verificationOracle.reportInvalid(1, carol, "invalid");
+        verificationOracle.reportInvalid(modelId, 1, carol, "invalid");
         vm.prank(aggregatorAddress);
-        verificationOracle.confirmValid(1, dave);
+        verificationOracle.confirmValid(modelId, 1, dave);
 
         bytes memory signature = _signRound(modelId, 1, "QmTestCID", participants, sizes);
         vm.prank(aggregatorAddress);
@@ -146,10 +146,10 @@ contract HappyPathTest is Test {
         modelRegistry.setAggregator(modelId, aggregatorAddress);
     }
 
-    function _commitPoTForAll(address[] memory participants) private {
+    function _commitPoTForAll(uint256 modelId, address[] memory participants) private {
         for (uint256 i = 0; i < participants.length; i++) {
             vm.prank(participants[i]);
-            verificationOracle.commitPoT(1, keccak256(abi.encode("client_log_", participants[i])));
+            verificationOracle.commitPoT(modelId, 1, keccak256(abi.encode("client_log_", participants[i])));
         }
     }
 

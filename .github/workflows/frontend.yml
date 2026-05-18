@@ -25,32 +25,25 @@ jobs:
 
       - name: Install pnpm
         uses: pnpm/action-setup@v4
-        with:
-          version: "9"
 
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
           node-version-file: ".nvmrc"
           cache: "pnpm"
-          cache-dependency-path: "frontend/pnpm-lock.yaml"
+          cache-dependency-path: "pnpm-lock.yaml"
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
-        working-directory: frontend
 
       - name: Lint
-        run: pnpm lint
-        working-directory: frontend
+        run: pnpm --filter frontend lint
 
       - name: Type check
-        run: pnpm exec tsc --noEmit
-        working-directory: frontend
+        run: pnpm --filter frontend exec tsc --noEmit
 
       - name: Test
-        run: pnpm run --if-present test
-        working-directory: frontend
+        run: pnpm --filter frontend run --if-present test
 
       - name: Build
-        run: pnpm build
-        working-directory: frontend
+        run: pnpm --filter frontend build

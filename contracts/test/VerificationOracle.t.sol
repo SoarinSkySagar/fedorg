@@ -17,6 +17,7 @@ contract VerificationOracleTest is Test {
     address private aggregator = address(0xA66E6A70);
     address private client = address(0xCAFE);
     address private stranger = address(0xBEEF);
+    uint256 private constant MODEL_ID = 1;
 
     function setUp() public {
         flt = new FLT(admin);
@@ -34,9 +35,13 @@ contract VerificationOracleTest is Test {
         bytes32 hash = keccak256("training-log");
 
         vm.prank(client);
-        oracle.commitPoT(1, hash);
+        oracle.commitPoT(MODEL_ID, 1, hash);
 
-        assertEq(oracle.potHashes(1, client), hash);
+        assertEq(oracle.potHashes(MODEL_ID, 1, client), hash);
+        assertEq(
+            uint8(oracle.participationStatus(MODEL_ID, 1, client)),
+            uint8(VerificationOracle.ParticipationStatus.Committed)
+        );
     }
 
     function test_constructor_withZeroStakingPool_reverts() public {
@@ -67,11 +72,11 @@ contract VerificationOracleTest is Test {
         bytes32 hash = keccak256("training-log");
 
         vm.prank(client);
-        oracle.commitPoT(1, hash);
+        oracle.commitPoT(MODEL_ID, 1, hash);
 
-        vm.expectRevert(abi.encodeWithSelector(VerificationOracle.AlreadyCommitted.selector, 1, client));
+        vm.expectRevert(abi.encodeWithSelector(VerificationOracle.AlreadyCommitted.selector, MODEL_ID, 1, client));
         vm.prank(client);
-        oracle.commitPoT(1, keccak256("second-log"));
+        oracle.commitPoT(MODEL_ID, 1, keccak256("second-log"));
     }
 
     function test_commitPoT_withoutStake_reverts() public {
@@ -79,7 +84,7 @@ contract VerificationOracleTest is Test {
             abi.encodeWithSelector(VerificationOracle.InsufficientStake.selector, client, 0, stakingPool.minStake())
         );
         vm.prank(client);
-        oracle.commitPoT(1, keccak256("training-log"));
+        oracle.commitPoT(MODEL_ID, 1, keccak256("training-log"));
     }
 
     function test_commitPoT_withEmptyHash_reverts() public {
@@ -87,16 +92,26 @@ contract VerificationOracleTest is Test {
 
         vm.expectRevert(VerificationOracle.EmptyCommitment.selector);
         vm.prank(client);
-        oracle.commitPoT(1, bytes32(0));
+        oracle.commitPoT(MODEL_ID, 1, bytes32(0));
+    }
+
+    function test_commitPoT_locksStake() public {
+        _stake(client, stakingPool.minStake());
+        uint256 expectedLock = block.number + oracle.participationLockBlocks();
+
+        vm.prank(client);
+        oracle.commitPoT(MODEL_ID, 1, keccak256("training-log"));
+
+        assertEq(stakingPool.lockedUntilBlock(client), expectedLock);
     }
 
     function test_confirmValid_byAggregator_succeeds() public {
         _commit(client, 1, keccak256("training-log"));
 
         vm.prank(aggregator);
-        oracle.confirmValid(1, client);
+        oracle.confirmValid(MODEL_ID, 1, client);
 
-        assertTrue(oracle.verified(1, client));
+        assertTrue(oracle.verified(MODEL_ID, 1, client));
     }
 
     function test_confirmValid_byNonAggregator_reverts() public {
@@ -108,24 +123,24 @@ contract VerificationOracleTest is Test {
             )
         );
         vm.prank(stranger);
-        oracle.confirmValid(1, client);
+        oracle.confirmValid(MODEL_ID, 1, client);
     }
 
     function test_confirmValid_forClientThatNeverCommitted_reverts() public {
-        vm.expectRevert(abi.encodeWithSelector(VerificationOracle.NoCommitment.selector, 1, client));
+        vm.expectRevert(abi.encodeWithSelector(VerificationOracle.NoCommitment.selector, MODEL_ID, 1, client));
         vm.prank(aggregator);
-        oracle.confirmValid(1, client);
+        oracle.confirmValid(MODEL_ID, 1, client);
     }
 
     function test_reportInvalid_slashesStake() public {
         _commit(client, 1, keccak256("training-log"));
 
         vm.prank(aggregator);
-        oracle.reportInvalid(1, client, "loss did not decrease");
+        oracle.reportInvalid(MODEL_ID, 1, client, "loss did not decrease");
 
         assertEq(stakingPool.stakes(client), 0);
-        assertEq(stakingPool.slashPoolByRound(1), oracle.slashAmount());
-        assertTrue(oracle.rejected(1, client));
+        assertEq(stakingPool.slashPoolByRound(MODEL_ID, 1), oracle.slashAmount());
+        assertTrue(oracle.rejected(MODEL_ID, 1, client));
     }
 
     function test_reportInvalid_locksClient() public {
@@ -133,9 +148,31 @@ contract VerificationOracleTest is Test {
         uint256 expectedLock = block.number + 100;
 
         vm.prank(aggregator);
-        oracle.reportInvalid(1, client, "loss did not decrease");
+        oracle.reportInvalid(MODEL_ID, 1, client, "loss did not decrease");
 
         assertEq(stakingPool.lockedUntilBlock(client), expectedLock);
+    }
+
+    function test_confirmValid_afterRejected_reverts() public {
+        _commit(client, 1, keccak256("training-log"));
+
+        vm.prank(aggregator);
+        oracle.reportInvalid(MODEL_ID, 1, client, "loss did not decrease");
+
+        vm.expectRevert();
+        vm.prank(aggregator);
+        oracle.confirmValid(MODEL_ID, 1, client);
+    }
+
+    function test_reportInvalid_twice_reverts() public {
+        _commit(client, 1, keccak256("training-log"));
+
+        vm.prank(aggregator);
+        oracle.reportInvalid(MODEL_ID, 1, client, "loss did not decrease");
+
+        vm.expectRevert();
+        vm.prank(aggregator);
+        oracle.reportInvalid(MODEL_ID, 1, client, "again");
     }
 
     /// forge-config: default.fuzz.runs = 1000
@@ -147,9 +184,9 @@ contract VerificationOracleTest is Test {
         _stake(committer, stakingPool.minStake());
 
         vm.prank(committer);
-        oracle.commitPoT(round, hash);
+        oracle.commitPoT(MODEL_ID, round, hash);
 
-        assertEq(oracle.potHashes(round, committer), hash);
+        assertEq(oracle.potHashes(MODEL_ID, round, committer), hash);
     }
 
     /// forge-config: default.fuzz.runs = 1000
@@ -159,9 +196,11 @@ contract VerificationOracleTest is Test {
         _commit(committer, round, hash);
 
         vm.prank(aggregator);
-        oracle.confirmValid(round, committer);
+        oracle.confirmValid(MODEL_ID, round, committer);
 
-        assertTrue(!oracle.verified(round, committer) || oracle.potHashes(round, committer) != bytes32(0));
+        assertTrue(
+            !oracle.verified(MODEL_ID, round, committer) || oracle.potHashes(MODEL_ID, round, committer) != bytes32(0)
+        );
     }
 
     /// forge-config: default.fuzz.runs = 1000
@@ -172,7 +211,7 @@ contract VerificationOracleTest is Test {
 
         uint256 expectedLock = block.number + 100;
         vm.prank(aggregator);
-        oracle.reportInvalid(round, committer, "invalid");
+        oracle.reportInvalid(MODEL_ID, round, committer, "invalid");
 
         assertEq(stakingPool.stakes(committer), 0);
         assertEq(stakingPool.lockedUntilBlock(committer), expectedLock);
@@ -181,7 +220,7 @@ contract VerificationOracleTest is Test {
     function _commit(address account, uint256 round, bytes32 hash) private {
         _stake(account, stakingPool.minStake());
         vm.prank(account);
-        oracle.commitPoT(round, hash);
+        oracle.commitPoT(MODEL_ID, round, hash);
     }
 
     function _stake(address account, uint256 amount) private {

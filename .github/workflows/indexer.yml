@@ -31,20 +31,16 @@ jobs:
         with:
           node-version-file: ".nvmrc"
           cache: "pnpm"
-          cache-dependency-path: "indexer/pnpm-lock.yaml"
+          cache-dependency-path: "pnpm-lock.yaml"
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
-        working-directory: indexer
 
       - name: Type check
-        run: pnpm exec tsc --noEmit
-        working-directory: indexer
+        run: pnpm --filter indexer exec tsc --noEmit
 
       - name: Ponder codegen
-        run: pnpm ponder codegen
-        working-directory: indexer
+        run: pnpm --filter indexer ponder codegen
 
       - name: Test
-        run: pnpm test
-        working-directory: indexer
+        run: pnpm --filter indexer test

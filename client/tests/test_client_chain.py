@@ -221,8 +221,9 @@ async def test_commit_pot_skips_if_already_committed() -> None:
     wallet = _build_wallet(pot_hash=pot_hash)
     # Stub potHashes to return the same hash
     wallet._oracle.functions.potHashes.return_value.call.return_value = pot_hash
-    result = await wallet.commit_pot(1, pot_hash)
+    result = await wallet.commit_pot(1, 1, pot_hash)
     assert result == ""
+    wallet._oracle.functions.potHashes.assert_called_with(1, 1, wallet.address)
 
 
 @pytest.mark.asyncio
@@ -234,8 +235,9 @@ async def test_commit_pot_sends_tx_when_uncommitted() -> None:
         return "0x" + "cd" * 32
 
     wallet._send_tx = fake_send_tx  # type: ignore[method-assign]
-    result = await wallet.commit_pot(1, pot_hash)
+    result = await wallet.commit_pot(1, 1, pot_hash)
     assert result == "0x" + "cd" * 32
+    wallet._oracle.functions.commitPoT.assert_called_with(1, 1, pot_hash)
 
 
 @pytest.mark.asyncio
@@ -246,7 +248,7 @@ async def test_commit_pot_raises_on_different_existing_hash() -> None:
     wallet._oracle.functions.potHashes.return_value.call.return_value = different_hash
 
     with pytest.raises(RuntimeError, match="already committed a different hash"):
-        await wallet.commit_pot(1, pot_hash)
+        await wallet.commit_pot(1, 1, pot_hash)
 
 
 @pytest.mark.asyncio
@@ -254,7 +256,7 @@ async def test_commit_pot_no_oracle_raises() -> None:
     wallet = _build_wallet()
     wallet._oracle = None
     with pytest.raises(RuntimeError, match="VerificationOracle"):
-        await wallet.commit_pot(1, b"\x00" * 32)
+        await wallet.commit_pot(1, 1, b"\x00" * 32)
 
 
 # ---------------------------------------------------------------------------

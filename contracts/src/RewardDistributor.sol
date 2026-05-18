@@ -71,26 +71,28 @@ contract RewardDistributor is AccessControl, ReentrancyGuard {
             modelRegistry.rounds(modelId, roundId);
         if (timestamp == 0) revert RoundNotCommitted(modelId, roundId);
 
-        (uint256 count, uint256 totalVerifiedSize) = _verifiedStats(roundId, participants, datasetSizes);
+        (uint256 count, uint256 totalVerifiedSize) = _verifiedStats(modelId, roundId, participants, datasetSizes);
         if (count == 0 || totalVerifiedSize == 0) revert NoVerifiedParticipants(modelId, roundId);
 
-        uint256 slashContribution = stakingPool.drainSlashPoolForRound(roundId, address(this));
+        uint256 slashContribution = stakingPool.drainSlashPoolForRound(modelId, roundId, address(this));
         if (slashContribution > 0) {
             flt.burn(slashContribution);
         }
 
-        (address[] memory recipients, uint256[] memory amounts) =
-            _rewardPlan(roundId, participants, datasetSizes, count, totalVerifiedSize, roundReward + slashContribution);
+        (address[] memory recipients, uint256[] memory amounts) = _rewardPlan(
+            modelId, roundId, participants, datasetSizes, count, totalVerifiedSize, roundReward + slashContribution
+        );
         _finalizeDistribution(modelId, roundId, recipients, amounts);
     }
 
-    function _verifiedStats(uint256 roundId, address[] memory participants, uint256[] memory datasetSizes)
-        private
-        view
-        returns (uint256 count, uint256 totalVerifiedSize)
-    {
+    function _verifiedStats(
+        uint256 modelId,
+        uint256 roundId,
+        address[] memory participants,
+        uint256[] memory datasetSizes
+    ) private view returns (uint256 count, uint256 totalVerifiedSize) {
         for (uint256 i = 0; i < participants.length; i++) {
-            if (verificationOracle.verified(roundId, participants[i])) {
+            if (_isRewardEligible(modelId, roundId, participants[i], datasetSizes[i])) {
                 totalVerifiedSize += datasetSizes[i];
                 count++;
             }
@@ -98,6 +100,7 @@ contract RewardDistributor is AccessControl, ReentrancyGuard {
     }
 
     function _rewardPlan(
+        uint256 modelId,
         uint256 roundId,
         address[] memory participants,
         uint256[] memory datasetSizes,
@@ -111,7 +114,7 @@ contract RewardDistributor is AccessControl, ReentrancyGuard {
         uint256 recipientIndex;
         uint256 emittedTotal;
         for (uint256 i = 0; i < participants.length; i++) {
-            if (verificationOracle.verified(roundId, participants[i])) {
+            if (_isRewardEligible(modelId, roundId, participants[i], datasetSizes[i])) {
                 exactRecipients[recipientIndex] = participants[i];
                 if (recipientIndex == count - 1) {
                     amounts[recipientIndex] = totalReward - emittedTotal;
@@ -122,6 +125,14 @@ contract RewardDistributor is AccessControl, ReentrancyGuard {
                 recipientIndex++;
             }
         }
+    }
+
+    function _isRewardEligible(uint256 modelId, uint256 roundId, address participant, uint256 datasetSize)
+        private
+        view
+        returns (bool)
+    {
+        return datasetSize > 0 && verificationOracle.verified(modelId, roundId, participant);
     }
 
     function _finalizeDistribution(

@@ -15,6 +15,7 @@ contract StakingPoolTest is Test {
     address private rewardDistributor = address(0x0D157);
     address private client = address(0xCAFE);
     address private otherClient = address(0xBEEF);
+    uint256 private constant MODEL_ID = 1;
 
     function setUp() public {
         flt = new FLT(admin);
@@ -112,11 +113,11 @@ contract StakingPoolTest is Test {
         _stake(client, amount);
 
         vm.prank(oracle);
-        pool.slash(client, amount, 1);
+        pool.slash(client, amount, MODEL_ID, 1);
 
         assertEq(pool.stakes(client), 0);
         assertEq(pool.slashPool(), amount);
-        assertEq(pool.slashPoolByRound(1), amount);
+        assertEq(pool.slashPoolByRound(MODEL_ID, 1), amount);
         assertEq(flt.balanceOf(address(pool)), amount);
     }
 
@@ -126,7 +127,7 @@ contract StakingPoolTest is Test {
 
         vm.expectRevert(abi.encodeWithSelector(StakingPool.Unauthorized.selector, client));
         vm.prank(client);
-        pool.slash(client, amount, 1);
+        pool.slash(client, amount, MODEL_ID, 1);
     }
 
     function test_slash_beyondStake_reverts() public {
@@ -135,7 +136,7 @@ contract StakingPoolTest is Test {
 
         vm.expectRevert(abi.encodeWithSelector(StakingPool.InsufficientStake.selector, client, amount, amount + 1));
         vm.prank(oracle);
-        pool.slash(client, amount + 1, 1);
+        pool.slash(client, amount + 1, MODEL_ID, 1);
     }
 
     function test_drainSlashPool_transfersAndZeroesPool() public {
@@ -143,7 +144,7 @@ contract StakingPoolTest is Test {
         _stake(client, amount);
 
         vm.prank(oracle);
-        pool.slash(client, amount, 1);
+        pool.slash(client, amount, MODEL_ID, 1);
 
         vm.prank(rewardDistributor);
         pool.drainSlashPool(rewardDistributor, amount);
@@ -169,21 +170,21 @@ contract StakingPoolTest is Test {
         _stake(client, amount);
 
         vm.prank(oracle);
-        pool.slash(client, amount, 99);
+        pool.slash(client, amount, MODEL_ID, 99);
 
         vm.prank(rewardDistributor);
-        uint256 drained = pool.drainSlashPoolForRound(99, rewardDistributor);
+        uint256 drained = pool.drainSlashPoolForRound(MODEL_ID, 99, rewardDistributor);
 
         assertEq(drained, amount);
         assertEq(pool.slashPool(), 0);
-        assertEq(pool.slashPoolByRound(99), 0);
+        assertEq(pool.slashPoolByRound(MODEL_ID, 99), 0);
         assertEq(flt.balanceOf(rewardDistributor), amount);
     }
 
     function test_drainSlashPoolForRound_toZeroAddress_reverts() public {
         vm.expectRevert(StakingPool.ZeroAddress.selector);
         vm.prank(rewardDistributor);
-        pool.drainSlashPoolForRound(1, address(0));
+        pool.drainSlashPoolForRound(MODEL_ID, 1, address(0));
     }
 
     /// forge-config: default.fuzz.runs = 1000
@@ -197,7 +198,7 @@ contract StakingPoolTest is Test {
         _stake(client, stakeAmount);
 
         vm.prank(oracle);
-        pool.slash(client, slashAmount, 7);
+        pool.slash(client, slashAmount, MODEL_ID, 7);
 
         vm.prank(client);
         pool.withdraw(withdrawAmount);
