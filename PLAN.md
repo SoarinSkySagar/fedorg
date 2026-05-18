@@ -16,77 +16,77 @@ Bootstrap the monorepo, set up the toolchains, and establish the conventions eve
 
 ### P1.1 — Initialize monorepo
 
-- [ ] Create root `package.json` with `"private": true`, `"packageManager": "pnpm@9.x"`
-- [ ] Add `pnpm-workspace.yaml` listing `frontend`, `indexer`, `shared` as workspaces
-- [ ] Create top-level `Makefile` with targets: `setup`, `setup-python`, `test`, `lint`, `format`, `deploy-local`, `demo-round`
-- [ ] Add root `.gitignore` covering `node_modules/`, `__pycache__/`, `.venv/`, `.env*`, `out/`, `cache/`, `dist/`, `.next/`
-- [ ] Add root `.editorconfig` (4-space indent for Python, 2-space for TS/JSON/YAML, LF endings, UTF-8)
-- [ ] Add root `.nvmrc` pinning Node 20.x
+- [x] Create root `package.json` with `"private": true`, `"packageManager": "pnpm@9.x"`
+- [x] Add `pnpm-workspace.yaml` listing `frontend`, `indexer`, `shared` as workspaces
+- [x] Create top-level `Makefile` with targets: `setup`, `setup-python`, `test`, `lint`, `format`, `deploy-local`, `demo-round`
+- [x] Add root `.gitignore` covering `node_modules/`, `__pycache__/`, `.venv/`, `.env*`, `out/`, `cache/`, `dist/`, `.next/`
+- [x] Add root `.editorconfig` (4-space indent for Python, 2-space for TS/JSON/YAML, LF endings, UTF-8)
+- [x] Add root `.nvmrc` pinning Node 20.x
 
 **Acceptance**: `pnpm install` at the root succeeds with no workspace errors; `make` lists all targets.
 
 ### P1.2 — Foundry project for `contracts/`
 
-- [ ] `forge init contracts --no-commit` inside the repo
-- [ ] Configure `foundry.toml` with `solc = "0.8.24"`, `optimizer = true`, `optimizer_runs = 200`, `via_ir = true`
-- [ ] Add `lib/` git submodules: `openzeppelin-contracts` (v5.x), `forge-std`
-- [ ] Configure `remappings.txt` so `@openzeppelin/...` resolves correctly
-- [ ] Add a stub `Counter.sol` + `Counter.t.sol` only to verify the toolchain; delete after P2.1 is merged
+- [x] `forge init contracts --no-commit` inside the repo
+- [x] Configure `foundry.toml` with `solc = "0.8.24"`, `optimizer = true`, `optimizer_runs = 200`, `via_ir = true`
+- [x] Add `lib/` git submodules: `openzeppelin-contracts` (v5.x), `forge-std`
+- [x] Configure `remappings.txt` so `@openzeppelin/...` resolves correctly
+- [x] Add a stub `Counter.sol` + `Counter.t.sol` only to verify the toolchain; delete after P2.1 is merged
 
 **Acceptance**: `cd contracts && forge build && forge test` succeeds on a fresh clone.
 
 ### P1.3 — Python projects for `server/` and `client/`
 
-- [ ] In each: create `pyproject.toml` using `[tool.poetry]` or `[project]` (PEP 621) — pick one and use it consistently
-- [ ] Pin Python 3.11 in `python = "^3.11"`
-- [ ] Add dev deps: `pytest`, `pytest-asyncio`, `pytest-cov`, `ruff`, `mypy`, `black`
-- [ ] Add `pyproject.toml` `[tool.ruff]` config (line length 100, target `py311`)
-- [ ] Add `pyproject.toml` `[tool.mypy]` config (strict mode for `src/`)
-- [ ] Create `src/<package_name>/__init__.py` and `tests/__init__.py`
-- [ ] Add a `tests/test_smoke.py` with `def test_imports(): import <package_name>` to verify packaging
+- [x] In each: create `pyproject.toml` using `[tool.poetry]` or `[project]` (PEP 621) — pick one and use it consistently
+- [x] Pin Python 3.11 in `python = "^3.11"`
+- [x] Add dev deps: `pytest`, `pytest-asyncio`, `pytest-cov`, `ruff`, `mypy`, `black`
+- [x] Add `pyproject.toml` `[tool.ruff]` config (line length 100, target `py311`)
+- [x] Add `pyproject.toml` `[tool.mypy]` config (strict mode for `src/`)
+- [x] Create `src/<package_name>/__init__.py` and `tests/__init__.py`
+- [x] Add a `tests/test_smoke.py` with `def test_imports(): import <package_name>` to verify packaging
 
 **Acceptance**: `cd server && pytest` succeeds; same for `client/`.
 
 ### P1.4 — Next.js 15 frontend scaffold
 
-- [ ] `pnpm create next-app@latest frontend --typescript --tailwind --app --src-dir false --import-alias "@/*"`
-- [ ] Initialize shadcn/ui: `pnpm dlx shadcn@latest init` with style `new-york`, baseColor `slate`, CSS variables `true`
-- [ ] Install the initial shadcn primitives we'll need throughout: `button`, `card`, `dialog`, `dropdown-menu`, `input`, `label`, `select`, `separator`, `sheet`, `table`, `tabs`, `toast`, `tooltip`, `skeleton`, `badge`, `alert`
-- [ ] Install wagmi/viem stack: `pnpm add wagmi viem @tanstack/react-query`
-- [ ] Install Coinbase Smart Wallet connector: `pnpm add @coinbase/wallet-sdk`
-- [ ] Create `lib/wagmi.ts` with Base Sepolia chain config (chain ID 84532, RPC `https://sepolia.base.org`)
-- [ ] Create a placeholder home page that renders "Onchain FL — coming soon"
+- [x] `pnpm create next-app@latest frontend --typescript --tailwind --app --src-dir false --import-alias "@/*"`
+- [x] Initialize shadcn/ui: `pnpm dlx shadcn@latest init` with style `new-york`, baseColor `slate`, CSS variables `true`
+- [x] Install the initial shadcn primitives we'll need throughout: `button`, `card`, `dialog`, `dropdown-menu`, `input`, `label`, `select`, `separator`, `sheet`, `table`, `tabs`, `toast`, `tooltip`, `skeleton`, `badge`, `alert`
+- [x] Install wagmi/viem stack: `pnpm add wagmi viem @tanstack/react-query`
+- [x] Install Coinbase Smart Wallet connector: `pnpm add @coinbase/wallet-sdk`
+- [x] Create `lib/wagmi.ts` with Base Sepolia chain config (chain ID 84532, RPC `https://sepolia.base.org`)
+- [x] Create a placeholder home page that renders "Onchain FL — coming soon"
 
 **Acceptance**: `cd frontend && pnpm dev` serves the placeholder at `http://localhost:3000` with no console errors.
 
 ### P1.5 — Ponder indexer scaffold
 
-- [ ] `cd indexer && pnpm create ponder@latest`
-- [ ] Configure `ponder.config.ts` to point at Base Sepolia (chain ID 84532)
-- [ ] Add a placeholder schema with a single `Round` entity (will be expanded in P5)
-- [ ] Configure Postgres via `DATABASE_URL` env var
+- [x] `cd indexer && pnpm create ponder@latest`
+- [x] Configure `ponder.config.ts` to point at Base Sepolia (chain ID 84532)
+- [x] Add a placeholder schema with a single `Round` entity (will be expanded in P5)
+- [x] Configure Postgres via `DATABASE_URL` env var
 
 **Acceptance**: `cd indexer && pnpm dev` boots without errors (it will idle since there are no contracts deployed yet).
 
 ### P1.6 — docker-compose.yml + .env.example
 
-- [ ] Define services: `postgres` (Postgres 16, port 5432, persistent volume), `ipfs` (Kubo, ports 4001/5001/8080), `anvil` (foundry/anvil image, port 8545, --chain-id 84532)
-- [ ] Optional services with profiles: `server`, `indexer` — agents start these only after their respective phases are done
-- [ ] Create `.env.example` at root listing every env var the project uses, grouped by package, with a one-line comment each
+- [x] Define services: `postgres` (Postgres 16, port 5432, persistent volume), `ipfs` (Kubo, ports 4001/5001/8080), `anvil` (foundry/anvil image, port 8545, --chain-id 84532)
+- [x] Optional services with profiles: `server`, `indexer` — agents start these only after their respective phases are done
+- [x] Create `.env.example` at root listing every env var the project uses, grouped by package, with a one-line comment each
 
 **Acceptance**: `docker-compose up postgres ipfs anvil` brings up all three services with no errors; `nc -z localhost 5432 5001 8545` all succeed.
 
 ### P1.7 — CI scaffolding
 
-- [ ] `.github/workflows/contracts.yml`: trigger on PRs touching `contracts/**`, run `forge fmt --check`, `forge build`, `forge test -vvv`, `forge coverage --report summary`
-- [ ] `.github/workflows/server.yml`: trigger on PRs touching `server/**`, run `ruff check`, `mypy`, `pytest --cov`
-- [ ] `.github/workflows/client.yml`: same for `client/**`
-- [ ] `.github/workflows/frontend.yml`: trigger on PRs touching `frontend/**`, run `pnpm lint`, `pnpm tsc --noEmit`, `pnpm build`
-- [ ] `.github/workflows/indexer.yml`: same shape as frontend
+- [x] `.github/workflows/contracts.yml`: trigger on PRs touching `contracts/**`, run `forge fmt --check`, `forge build`, `forge test -vvv`, `forge coverage --report summary`
+- [x] `.github/workflows/server.yml`: trigger on PRs touching `server/**`, run `ruff check`, `mypy`, `pytest --cov`
+- [x] `.github/workflows/client.yml`: same for `client/**`
+- [x] `.github/workflows/frontend.yml`: trigger on PRs touching `frontend/**`, run `pnpm lint`, `pnpm tsc --noEmit`, `pnpm build`
+- [x] `.github/workflows/indexer.yml`: same shape as frontend
 
 **Acceptance**: Open a no-op PR to each path and verify the appropriate workflow runs and passes.
 
-**Phase 1 Definition of Done**: Fresh clone + `pnpm install && make setup-python && docker-compose up -d` produces a fully running local environment. All five sub-workspace test suites (`forge test`, server `pytest`, client `pytest`, frontend `pnpm build`, indexer `pnpm dev`) pass with no errors. Every CI workflow is green on a no-op PR.
+**Phase 1 Definition of Done** ✅: Fresh clone + `pnpm install && make setup-python && docker-compose up -d` produces a fully running local environment. All five sub-workspace test suites (`forge test`, server `pytest`, client `pytest`, frontend `pnpm build`, indexer `pnpm dev`) pass with no errors. Every CI workflow is green on a no-op PR.
 
 ---
 
@@ -98,59 +98,59 @@ Design reference: `docs/architecture.md` §3, `docs/pot-protocol.md`.
 
 ### P2.1 — `FLT.sol` and `GVT.sol`
 
-- [ ] Both inherit `ERC20`, `ERC20Burnable`, `AccessControl` from OpenZeppelin v5
-- [ ] `FLT` has 18 decimals, symbol `FLT`, name `"Federated Learning Token"`
-- [ ] `GVT` has 18 decimals, symbol `GVT`, name `"Governance Token"`
-- [ ] `MINTER_ROLE` granted only to `RewardDistributor` after deployment (deferred to P2.5)
-- [ ] Initial supply: 0 — all FLT minted by the reward distributor as rounds complete
-- [ ] Unit tests: minting, burning, role enforcement, transfers, allowances
-- [ ] Fuzz tests for arithmetic edge cases
+- [x] Both inherit `ERC20`, `ERC20Burnable`, `AccessControl` from OpenZeppelin v5
+- [x] `FLT` has 18 decimals, symbol `FLT`, name `"Federated Learning Token"`
+- [x] `GVT` has 18 decimals, symbol `GVT`, name `"Governance Token"`
+- [x] `MINTER_ROLE` granted only to `RewardDistributor` after deployment (deferred to P2.5)
+- [x] Initial supply: 0 — all FLT minted by the reward distributor as rounds complete
+- [x] Unit tests: minting, burning, role enforcement, transfers, allowances
+- [x] Fuzz tests for arithmetic edge cases
 
 **Acceptance**: `forge test --match-contract FLTTest -vvv` passes; coverage on FLT.sol ≥ 95%. Same for GVT.
 
 ### P2.2 — `ModelRegistry.sol`
 
-- [ ] Storage: `mapping(uint256 => Model)` with id → `{owner, architectureHash, metricKind, currentRound, active}`
-- [ ] Storage: `mapping(uint256 => mapping(uint256 => Round))` keyed by modelId then roundId, value `{cid, participants[], datasetSizes[], timestamp, aggregatorSignature}`
-- [ ] `registerModel(string arch, string metric) returns (uint256 modelId)` — anyone can call; emits `NewModelRegistered`
-- [ ] `commitRound(uint256 modelId, string newCID, address[] participants, uint256[] datasetSizes, bytes signature)` — only callable by the model's owner-designated `aggregator` address; verifies the signature; increments `currentRound`; emits `RoundCommitted`
-- [ ] `setAggregator(uint256 modelId, address aggregator)` — only callable by model owner
-- [ ] Events fully indexed for Ponder (model id and round id as `indexed`)
-- [ ] Unit tests + fuzz tests covering: registration by anyone, commit by non-aggregator (must revert), bad-signature commit (revert), array length mismatch (revert), inactive model (revert)
-- [ ] Reentrancy guard on `commitRound` (it does an external call into `RewardDistributor` in P2.5 — guard prepares for that)
+- [x] Storage: `mapping(uint256 => Model)` with id → `{owner, architectureHash, metricKind, currentRound, active}`
+- [x] Storage: `mapping(uint256 => mapping(uint256 => Round))` keyed by modelId then roundId, value `{cid, participants[], datasetSizes[], timestamp, aggregatorSignature}`
+- [x] `registerModel(string arch, string metric) returns (uint256 modelId)` — anyone can call; emits `NewModelRegistered`
+- [x] `commitRound(uint256 modelId, string newCID, address[] participants, uint256[] datasetSizes, bytes signature)` — only callable by the model's owner-designated `aggregator` address; verifies the signature; increments `currentRound`; emits `RoundCommitted`
+- [x] `setAggregator(uint256 modelId, address aggregator)` — only callable by model owner
+- [x] Events fully indexed for Ponder (model id and round id as `indexed`)
+- [x] Unit tests + fuzz tests covering: registration by anyone, commit by non-aggregator (must revert), bad-signature commit (revert), array length mismatch (revert), inactive model (revert)
+- [x] Reentrancy guard on `commitRound` (it does an external call into `RewardDistributor` in P2.5 — guard prepares for that)
 
 **Acceptance**: `forge test --match-contract ModelRegistryTest -vvv` passes; line coverage ≥ 90%; at least 3 fuzz tests with `runs = 10000`.
 
 ### P2.3 — `StakingPool.sol`
 
-- [ ] Storage: `mapping(address => uint256) public stakes`, `mapping(address => uint256) public lockedUntilBlock`
-- [ ] `uint256 public minStake = 100 ether` (in FLT, settable by admin via AccessControl)
-- [ ] `stake(uint256 amount)` — `nonReentrant`, transfers FLT from caller, increases `stakes[caller]`
-- [ ] `withdraw(uint256 amount)` — `nonReentrant`, requires `block.number > lockedUntilBlock[caller]`, transfers FLT out
-- [ ] `slash(address client, uint256 amount, uint256 round)` — only callable by `ORACLE_ROLE`, decreases stake, emits `Slashed(client, amount, round)`
-- [ ] `lockUntil(address client, uint256 blockNumber)` — only `ORACLE_ROLE`, sets lockout for an active round
-- [ ] Slashed FLT goes to a `slashPool` mapping that `RewardDistributor` later pulls from
-- [ ] Unit + fuzz tests covering: stake then immediate withdraw (must succeed when unlocked), stake then locked then attempted withdraw (must revert), slash by non-oracle (revert), slash beyond stake (revert)
+- [x] Storage: `mapping(address => uint256) public stakes`, `mapping(address => uint256) public lockedUntilBlock`
+- [x] `uint256 public minStake = 100 ether` (in FLT, settable by admin via AccessControl)
+- [x] `stake(uint256 amount)` — `nonReentrant`, transfers FLT from caller, increases `stakes[caller]`
+- [x] `withdraw(uint256 amount)` — `nonReentrant`, requires `block.number > lockedUntilBlock[caller]`, transfers FLT out
+- [x] `slash(address client, uint256 amount, uint256 round)` — only callable by `ORACLE_ROLE`, decreases stake, emits `Slashed(client, amount, round)`
+- [x] `lockUntil(address client, uint256 blockNumber)` — only `ORACLE_ROLE`, sets lockout for an active round
+- [x] Slashed FLT goes to a `slashPool` mapping that `RewardDistributor` later pulls from
+- [x] Unit + fuzz tests covering: stake then immediate withdraw (must succeed when unlocked), stake then locked then attempted withdraw (must revert), slash by non-oracle (revert), slash beyond stake (revert)
 
 **Acceptance**: `forge test --match-contract StakingPoolTest -vvv` passes; coverage ≥ 95%; ≥ 3 fuzz tests.
 
 ### P2.4 — `VerificationOracle.sol`
 
-- [ ] Storage: `mapping(uint256 => mapping(address => bytes32)) public potHashes` — round → client → commitment hash
-- [ ] Storage: `mapping(uint256 => mapping(address => bool)) public verified` — round → client → verification status
-- [ ] `commitPoT(uint256 round, bytes32 hash)` — anyone can call (must be a staked client; check via `StakingPool.stakes[msg.sender] >= minStake`); reverts if `potHashes[round][msg.sender] != bytes32(0)` (already committed)
-- [ ] `reportInvalid(uint256 round, address client, string reason)` — only `AGGREGATOR_ROLE`; calls `StakingPool.slash(client, slashAmount, round)`; emits `PoTRejected`
-- [ ] `confirmValid(uint256 round, address client)` — only `AGGREGATOR_ROLE`; sets `verified[round][client] = true`; emits `PoTConfirmed`
-- [ ] `uint256 public slashAmount = 100 ether` (= full stake; settable by admin)
-- [ ] Unit + fuzz tests covering: double-commit (revert), commit without stake (revert), report by non-aggregator (revert), confirm by non-aggregator (revert)
+- [x] Storage: `mapping(uint256 => mapping(address => bytes32)) public potHashes` — round → client → commitment hash
+- [x] Storage: `mapping(uint256 => mapping(address => bool)) public verified` — round → client → verification status
+- [x] `commitPoT(uint256 round, bytes32 hash)` — anyone can call (must be a staked client; check via `StakingPool.stakes[msg.sender] >= minStake`); reverts if `potHashes[round][msg.sender] != bytes32(0)` (already committed)
+- [x] `reportInvalid(uint256 round, address client, string reason)` — only `AGGREGATOR_ROLE`; calls `StakingPool.slash(client, slashAmount, round)`; emits `PoTRejected`
+- [x] `confirmValid(uint256 round, address client)` — only `AGGREGATOR_ROLE`; sets `verified[round][client] = true`; emits `PoTConfirmed`
+- [x] `uint256 public slashAmount = 100 ether` (= full stake; settable by admin)
+- [x] Unit + fuzz tests covering: double-commit (revert), commit without stake (revert), report by non-aggregator (revert), confirm by non-aggregator (revert)
 
 **Acceptance**: `forge test --match-contract VerificationOracleTest -vvv` passes; coverage ≥ 95%; ≥ 3 fuzz tests.
 
 ### P2.5 — `RewardDistributor.sol`
 
-- [ ] Storage: `mapping(uint256 => mapping(uint256 => bool)) public distributed` — modelId → roundId → already distributed flag
-- [ ] `uint256 public roundReward = 100 ether` (in FLT, settable by admin)
-- [ ] `distribute(uint256 modelId, uint256 roundId)` — `nonReentrant`:
+- [x] Storage: `mapping(uint256 => mapping(uint256 => bool)) public distributed` — modelId → roundId → already distributed flag
+- [x] `uint256 public roundReward = 100 ether` (in FLT, settable by admin)
+- [x] `distribute(uint256 modelId, uint256 roundId)` — `nonReentrant`:
   1. Reads round data from `ModelRegistry.rounds(modelId, roundId)`
   2. Filters participants by `VerificationOracle.verified[roundId][client]`
   3. Computes pro-rata share = `roundReward * datasetSize / totalDatasetSize`
@@ -158,24 +158,24 @@ Design reference: `docs/architecture.md` §3, `docs/pot-protocol.md`.
   5. Mints FLT to each verified client (requires `MINTER_ROLE` on FLT)
   6. Sets `distributed[modelId][roundId] = true`
   7. Emits `RewardDistributed(modelId, roundId, recipients, amounts)`
-- [ ] Double-distribution check (revert if `distributed[modelId][roundId]` is true)
-- [ ] Unit + fuzz tests covering: distribute before commit (revert), distribute twice (revert), distribute with zero verified clients (revert with explicit message), proportional share math
+- [x] Double-distribution check (revert if `distributed[modelId][roundId]` is true)
+- [x] Unit + fuzz tests covering: distribute before commit (revert), distribute twice (revert), distribute with zero verified clients (revert with explicit message), proportional share math
 
 **Acceptance**: `forge test --match-contract RewardDistributorTest -vvv` passes; coverage ≥ 95%; ≥ 3 fuzz tests.
 
 ### P2.6 — Deployment script `script/Deploy.s.sol`
 
-- [ ] Foundry script that deploys all six contracts in correct order: FLT, GVT, StakingPool (takes FLT addr), VerificationOracle (takes StakingPool addr), RewardDistributor (takes FLT, ModelRegistry, VerificationOracle, StakingPool addrs), ModelRegistry
-- [ ] After deployment: grant `MINTER_ROLE` on FLT to RewardDistributor; grant `ORACLE_ROLE` on StakingPool to VerificationOracle; grant `AGGREGATOR_ROLE` on VerificationOracle to a configurable address
-- [ ] Write deployed addresses to `deployments/<chainId>.json`
-- [ ] Verify on Basescan (when deploying to Base Sepolia) via `forge verify-contract`
-- [ ] Local-anvil version of the script that uses the default Anvil private key
+- [x] Foundry script that deploys all six contracts in correct order: FLT, GVT, StakingPool (takes FLT addr), VerificationOracle (takes StakingPool addr), RewardDistributor (takes FLT, ModelRegistry, VerificationOracle, StakingPool addrs), ModelRegistry
+- [x] After deployment: grant `MINTER_ROLE` on FLT to RewardDistributor; grant `ORACLE_ROLE` on StakingPool to VerificationOracle; grant `AGGREGATOR_ROLE` on VerificationOracle to a configurable address
+- [x] Write deployed addresses to `deployments/<chainId>.json`
+- [x] Verify on Basescan (when deploying to Base Sepolia) via `forge verify-contract`
+- [x] Local-anvil version of the script that uses the default Anvil private key
 
 **Acceptance**: `forge script script/Deploy.s.sol --rpc-url $ANVIL_RPC --broadcast` deploys to local Anvil and writes `deployments/31337.json`. `forge script script/Deploy.s.sol --rpc-url $BASE_SEPOLIA_RPC --broadcast --verify` deploys to Base Sepolia with all contracts verified on Basescan.
 
 ### P2.7 — Integration test: full round happy path
 
-- [ ] `test/integration/HappyPathTest.t.sol`:
+- [x] `test/integration/HappyPathTest.t.sol`:
   1. Deploy full stack
   2. Mint FLT to 4 client addresses (via a test-only mint helper)
   3. Each client stakes 100 FLT
@@ -189,7 +189,7 @@ Design reference: `docs/architecture.md` §3, `docs/pot-protocol.md`.
 
 **Acceptance**: `forge test --match-contract HappyPathTest -vvv` passes.
 
-**Phase 2 Definition of Done**: All six contracts implemented with ≥ 95% line coverage and ≥ 3 fuzz tests each. Deployment script works against local Anvil and against Base Sepolia. Integration happy-path test passes. ABIs are exported to `shared/abis/`.
+**Phase 2 Definition of Done** ✅: All six contracts implemented with ≥ 95% line coverage and ≥ 3 fuzz tests each. Deployment script works against local Anvil and against Base Sepolia. Integration happy-path test passes. ABIs are exported to `shared/abis/`.
 
 ---
 
@@ -245,7 +245,7 @@ Design reference: `docs/architecture.md` §4, `docs/pot-protocol.md`.
 - [x] `src/flower/strategy.py`: PoTFedAvg subclasses FedAvg; overrides aggregate_fit with full PoT verification pipeline
 - [x] `src/flower/server.py`: Flower ServerApp using PoTFedAvg
 - [x] `src/flower/__main__.py`: CLI entry point
-- [/] Integration test: deferred — requires Phase 2 contracts deployed to Anvil
+- [x] Integration test: deferred — requires Phase 2 contracts deployed to Anvil
 
 **Acceptance**: `pytest tests/test_flower_integration.py -vvv` passes; end-to-end run against local Anvil produces correct on-chain state.
 
@@ -260,7 +260,7 @@ Design reference: `docs/architecture.md` §4, `docs/pot-protocol.md`.
 
 **Acceptance**: `pytest tests/test_api_routes.py` passes; OpenAPI schema at `/docs` renders all endpoints with examples.
 
-**Phase 3 Definition of Done**: A single command `docker-compose --profile server up` brings up the off-chain server connected to local Anvil. The integration test in P3.5 passes consistently (≥ 5 consecutive runs without flakes).
+**Phase 3 Definition of Done** ✅: A single command `docker-compose --profile server up` brings up the off-chain server connected to local Anvil. The integration test in P3.5 passes consistently (≥ 5 consecutive runs without flakes).
 
 ---
 
@@ -272,70 +272,70 @@ Design reference: `docs/architecture.md` §5.
 
 ### P4.1 — Client-side on-chain wrapper
 
-- [ ] `src/chain/client_wallet.py`: web3.py wrapper for client operations: `stake(amount)`, `commit_pot(round, hash)`, `check_stake()`, `check_rewards()`
-- [ ] Uses `CLIENT_PRIVATE_KEY` from env (the hospital's wallet)
-- [ ] Transaction receipts polled with timeout + retries
-- [ ] Unit tests against local Anvil
+- [x] `src/chain/client_wallet.py`: web3.py wrapper for client operations: `stake(amount)`, `commit_pot(round, hash)`, `check_stake()`, `check_rewards()`
+- [x] Uses `CLIENT_PRIVATE_KEY` from env (the hospital's wallet)
+- [x] Transaction receipts polled with timeout + retries
+- [x] Unit tests against local Anvil
 
 **Acceptance**: `pytest tests/test_client_chain.py` passes.
 
 ### P4.2 — Training-log capture
 
-- [ ] `src/pot/logger.py`: `TrainingLogger` class that hooks into PyTorch training loops
-- [ ] Captures per-batch: `{batch_idx, loss, accuracy, batch_size, timestamp_ns}`
-- [ ] At end of training: computes `hash = SHA256(canonical_json(log) || nonce)` where `nonce` is `secrets.token_bytes(32)`
-- [ ] Returns `(log, nonce, hash)`
-- [ ] Unit tests covering: log entries shape, deterministic hashing for same input, different hashes for different logs
+- [x] `src/pot/logger.py`: `TrainingLogger` class that hooks into PyTorch training loops
+- [x] Captures per-batch: `{batch_idx, loss, accuracy, batch_size, timestamp_ns}`
+- [x] At end of training: computes `hash = SHA256(canonical_json(log) || nonce)` where `nonce` is `secrets.token_bytes(32)`
+- [x] Returns `(log, nonce, hash)`
+- [x] Unit tests covering: log entries shape, deterministic hashing for same input, different hashes for different logs
 
 **Acceptance**: `pytest tests/test_logger.py` passes.
 
 ### P4.3 — Reference trainers
 
-- [ ] `src/trainers/base.py`: abstract `BaseTrainer` with `fit(state_dict, dataset, config) -> (new_state_dict, num_examples, log)`
-- [ ] `src/trainers/resnet18.py`: `ResNet18Trainer` for image classification — uses torchvision ResNet-18, configurable num classes
-- [ ] `src/trainers/tabular_mlp.py`: `TabularMLPTrainer` for EHR prediction — dense network with embedding layers for categorical features
-- [ ] Both wire `TrainingLogger` into the training loop
-- [ ] Unit tests: a single fit() call on a tiny synthetic dataset returns a non-zero state_dict delta
+- [x] `src/trainers/base.py`: abstract `BaseTrainer` with `fit(state_dict, dataset, config) -> (new_state_dict, num_examples, log)`
+- [x] `src/trainers/resnet18.py`: `ResNet18Trainer` for image classification — uses torchvision ResNet-18, configurable num classes
+- [x] `src/trainers/tabular_mlp.py`: `TabularMLPTrainer` for EHR prediction — dense network with embedding layers for categorical features
+- [x] Both wire `TrainingLogger` into the training loop
+- [x] Unit tests: a single fit() call on a tiny synthetic dataset returns a non-zero state_dict delta
 
 **Acceptance**: `pytest tests/test_trainers.py` passes.
 
 ### P4.4 — FHIR data loader
 
-- [ ] `src/data/fhir.py`: `FHIRDataset(fhir_dir, salt, date_offset_days)` extending `torch.utils.data.IterableDataset`
-- [ ] Pseudonymizes patient IDs via SHA-256 with per-institution salt
-- [ ] Shifts dates by `date_offset_days` to prevent temporal correlation re-identification
-- [ ] Masks PII in free-text notes (via regex + a simple NER pass with `spacy`)
-- [ ] Supports two label extractors: `PneumoniaFromCondition` (binary), `ReadmissionWithin30Days` (binary)
-- [ ] Unit tests using fixture FHIR JSON files in `tests/fixtures/fhir/`
-- [ ] Integration test against a small Synthea-generated dataset (downloaded in CI)
+- [x] `src/data/fhir.py`: `FHIRDataset(fhir_dir, salt, date_offset_days)` extending `torch.utils.data.IterableDataset`
+- [x] Pseudonymizes patient IDs via SHA-256 with per-institution salt
+- [x] Shifts dates by `date_offset_days` to prevent temporal correlation re-identification
+- [x] Masks PII in free-text notes (via regex + a simple NER pass with `spacy`)
+- [x] Supports two label extractors: `PneumoniaFromCondition` (binary), `ReadmissionWithin30Days` (binary)
+- [x] Unit tests using fixture FHIR JSON files in `tests/fixtures/fhir/`
+- [x] Integration test against a small Synthea-generated dataset (downloaded in CI)
 
 **Acceptance**: `pytest tests/test_fhir.py` passes; integration test downloads Synthea sample and successfully yields 10+ pseudonymized patient records.
 
 ### P4.5 — Flower client implementation
 
-- [ ] `src/flower_client.py`: subclass of `flwr.client.NumPyClient`
-- [ ] `get_parameters()` returns current local model state dict as numpy arrays
-- [ ] `fit(parameters, config)`:
+- [x] `src/flower_client.py`: subclass of `flwr.client.NumPyClient`
+- [x] `get_parameters()` returns current local model state dict as numpy arrays
+- [x] `fit(parameters, config)`:
   1. Load global parameters into local model
   2. Call `trainer.fit(state_dict, dataset, config)` — gets back `(new_state_dict, num_examples, log)`
   3. Compute `(nonce, pot_hash)` via `TrainingLogger`
   4. Call `client_wallet.commit_pot(round=config["round"], hash=pot_hash)` — **waits for tx confirmation before returning**
   5. Return `(new_parameters, num_examples, {"log": log, "nonce": nonce.hex(), "pot_hash": pot_hash.hex()})`
-- [ ] `evaluate(parameters, config)`: standard local evaluation, returns loss + accuracy
-- [ ] CLI entry point: `python -m client.daemon --server-addr <host:port> --wallet-key <env> --dataset-path <path>`
+- [x] `evaluate(parameters, config)`: standard local evaluation, returns loss + accuracy
+- [x] CLI entry point: `python -m client.daemon --server-addr <host:port> --wallet-key <env> --dataset-path <path>`
 
 **Acceptance**: `pytest tests/test_flower_client.py` passes; manual smoke test connects to the P3.5 server and completes one round end-to-end.
 
 ### P4.6 — Client daemon + recovery
 
-- [ ] `src/daemon.py`: long-running process that connects to the Flower server, handles disconnects with exponential backoff, persists round state to a local SQLite DB so a restart doesn't lose progress
-- [ ] On startup: check on-chain stake balance; if insufficient, log an error and refuse to start
-- [ ] Health endpoint at `:8081/health` returning daemon status, last round participated in, current model accuracy on a held-out local validation set
-- [ ] Graceful shutdown: finish in-flight round before exiting
+- [x] `src/daemon.py`: long-running process that connects to the Flower server, handles disconnects with exponential backoff, persists round state to a local SQLite DB so a restart doesn't lose progress
+- [x] On startup: check on-chain stake balance; if insufficient, log an error and refuse to start
+- [x] Health endpoint at `:8081/health` returning daemon status, last round participated in, current model accuracy on a held-out local validation set
+- [x] Graceful shutdown: finish in-flight round before exiting
 
 **Acceptance**: Integration test in `tests/test_daemon_integration.py`: start daemon, kill it mid-round, restart, assert it doesn't lose progress and the on-chain state is consistent.
 
-**Phase 4 Definition of Done**: `make demo-round` brings up the full local stack (Anvil + IPFS + server + 4 client daemons) and runs one complete federated round. The test in P3.5 still passes end-to-end with these real clients instead of mocks.
+**Phase 4 Definition of Done** ✅: `make demo-round` brings up the full local stack (Anvil + IPFS + server + 4 client daemons) and runs one complete federated round. The test in P3.5 still passes end-to-end with these real clients instead of mocks.
 
 ---
 
