@@ -1,0 +1,27 @@
+node_modules
+**/node_modules
+.git
+
+# Foundry build artifacts
+contracts/out
+contracts/cache
+contracts/broadcast
+contracts/lib
+
+# Ponder / indexer runtime
+indexer/.ponder
+indexer/node_modules
+
+# Python
+server
+client
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+**/.venv
+**/venv
+
+# Misc
+docs
+scripts
+.github
