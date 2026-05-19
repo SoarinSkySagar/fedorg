@@ -2,19 +2,14 @@
 pragma solidity ^0.8.24;
 
 import {AccessControl} from "@openzeppelin/contracts/access/AccessControl.sol";
-import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
-import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 
 /// @title Staking Pool
-/// @notice Holds FLT stakes, enforces round locks, and accounts for slashed stake.
+/// @notice Holds native ETH stakes, enforces round locks, and accounts for slashed stake.
 contract StakingPool is AccessControl, ReentrancyGuard {
-    using SafeERC20 for IERC20;
-
     bytes32 public constant ORACLE_ROLE = keccak256("ORACLE_ROLE");
     bytes32 public constant SLASH_DRAIN_ROLE = keccak256("SLASH_DRAIN_ROLE");
 
-    IERC20 public immutable flt;
     uint256 public minStake = 100 ether;
     uint256 public slashPool;
 
@@ -34,17 +29,15 @@ contract StakingPool is AccessControl, ReentrancyGuard {
     error StakeLocked(address client, uint256 lockedUntilBlock);
     error Unauthorized(address caller);
     error ZeroAddress();
+    error NativeTransferFailed(address to, uint256 amount);
 
-    /// @notice Deploys the staking pool for an FLT token.
-    /// @param flt_ FLT token used for staking.
-    constructor(IERC20 flt_) {
-        if (address(flt_) == address(0)) revert ZeroAddress();
-        flt = flt_;
+    /// @notice Deploys the native ETH staking pool.
+    constructor() {
         _grantRole(DEFAULT_ADMIN_ROLE, msg.sender);
     }
 
     /// @notice Updates the minimum stake required for participation.
-    /// @param newMinStake New minimum stake in FLT wei.
+    /// @param newMinStake New minimum stake in wei.
     function setMinStake(uint256 newMinStake) external {
         _requireRole(DEFAULT_ADMIN_ROLE);
         uint256 previousMinStake = minStake;
@@ -52,17 +45,15 @@ contract StakingPool is AccessControl, ReentrancyGuard {
         emit MinStakeUpdated(previousMinStake, newMinStake);
     }
 
-    /// @notice Stakes FLT into the pool.
-    /// @param amount Amount of FLT to stake.
-    function stake(uint256 amount) external nonReentrant {
-        if (amount < minStake) revert BelowMinimumStake(amount, minStake);
-        stakes[msg.sender] += amount;
-        flt.safeTransferFrom(msg.sender, address(this), amount);
-        emit Staked(msg.sender, amount);
+    /// @notice Stakes native ETH into the pool.
+    function stake() external payable nonReentrant {
+        if (msg.value < minStake) revert BelowMinimumStake(msg.value, minStake);
+        stakes[msg.sender] += msg.value;
+        emit Staked(msg.sender, msg.value);
     }
 
-    /// @notice Withdraws unlocked FLT stake from the pool.
-    /// @param amount Amount of FLT to withdraw.
+    /// @notice Withdraws unlocked native ETH stake from the pool.
+    /// @param amount Amount of wei to withdraw.
     function withdraw(uint256 amount) external nonReentrant {
         uint256 lockedUntil = lockedUntilBlock[msg.sender];
         if (block.number <= lockedUntil) revert StakeLocked(msg.sender, lockedUntil);
@@ -71,7 +62,7 @@ contract StakingPool is AccessControl, ReentrancyGuard {
         if (currentStake < amount) revert InsufficientStake(msg.sender, currentStake, amount);
 
         stakes[msg.sender] = currentStake - amount;
-        flt.safeTransfer(msg.sender, amount);
+        _sendNative(msg.sender, amount);
         emit Withdrawn(msg.sender, amount);
     }
 
@@ -106,24 +97,24 @@ contract StakingPool is AccessControl, ReentrancyGuard {
         }
     }
 
-    /// @notice Drains slashed FLT from the aggregate slash pool.
-    /// @param to Recipient of the drained FLT.
-    /// @param amount Amount of slashed FLT to transfer.
+    /// @notice Drains slashed ETH from the aggregate slash pool.
+    /// @param to Recipient of the drained ETH.
+    /// @param amount Amount of slashed wei to transfer.
     function drainSlashPool(address to, uint256 amount) external nonReentrant {
         _requireRole(SLASH_DRAIN_ROLE);
         if (to == address(0)) revert ZeroAddress();
         if (slashPool < amount) revert InsufficientStake(address(this), slashPool, amount);
 
         slashPool -= amount;
-        flt.safeTransfer(to, amount);
+        _sendNative(to, amount);
 
         emit SlashPoolDrained(to, amount);
     }
 
-    /// @notice Drains all slash-pool FLT attributable to one model round.
+    /// @notice Drains all slash-pool ETH attributable to one model round.
     /// @param modelId Model whose slash contribution should be drained.
     /// @param roundId Round whose slash contribution should be drained.
-    /// @param to Recipient of the drained FLT.
+    /// @param to Recipient of the drained ETH.
     /// @return amount Amount drained for the round.
     function drainSlashPoolForRound(uint256 modelId, uint256 roundId, address to)
         external
@@ -139,9 +130,14 @@ contract StakingPool is AccessControl, ReentrancyGuard {
 
         slashPoolByRound[modelId][roundId] = 0;
         slashPool -= amount;
-        flt.safeTransfer(to, amount);
+        _sendNative(to, amount);
 
         emit SlashPoolDrained(to, amount);
+    }
+
+    function _sendNative(address to, uint256 amount) private {
+        (bool success,) = payable(to).call{value: amount}("");
+        if (!success) revert NativeTransferFailed(to, amount);
     }
 
     function _requireRole(bytes32 role) private view {

@@ -29,7 +29,7 @@ contract Deploy is Script {
         FLT flt = new FLT(deployer);
         GVT gvt = new GVT(deployer);
         ModelRegistry modelRegistry = new ModelRegistry(deployer);
-        StakingPool stakingPool = new StakingPool(flt);
+        StakingPool stakingPool = new StakingPool();
         VerificationOracle verificationOracle = new VerificationOracle(stakingPool);
         RewardDistributor rewardDistributor = new RewardDistributor(flt, modelRegistry, verificationOracle, stakingPool);
 

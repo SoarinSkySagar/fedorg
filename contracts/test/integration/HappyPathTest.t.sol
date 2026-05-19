@@ -118,7 +118,7 @@ contract HappyPathTest is Test {
         flt = new FLT(address(this));
         gvt = new GVT(address(this));
         modelRegistry = new ModelRegistry(address(this));
-        stakingPool = new StakingPool(flt);
+        stakingPool = new StakingPool();
         verificationOracle = new VerificationOracle(stakingPool);
         rewardDistributor = new RewardDistributor(flt, modelRegistry, verificationOracle, stakingPool);
 
@@ -133,10 +133,9 @@ contract HappyPathTest is Test {
 
     function _fundAndStake(address client) private {
         flt.mint(client, 1000 ether);
+        vm.deal(client, 100 ether);
         vm.prank(client);
-        flt.approve(address(stakingPool), 100 ether);
-        vm.prank(client);
-        stakingPool.stake(100 ether);
+        stakingPool.stake{value: 100 ether}();
     }
 
     function _registerModel() private returns (uint256 modelId) {

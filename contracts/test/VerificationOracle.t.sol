@@ -6,24 +6,18 @@ import {Test} from "forge-std/Test.sol";
 
 import {StakingPool} from "../src/StakingPool.sol";
 import {VerificationOracle} from "../src/VerificationOracle.sol";
-import {FLT} from "../src/tokens/FLT.sol";
 
 contract VerificationOracleTest is Test {
-    FLT private flt;
     StakingPool private stakingPool;
     VerificationOracle private oracle;
 
-    address private admin = address(this);
     address private aggregator = address(0xA66E6A70);
     address private client = address(0xCAFE);
     address private stranger = address(0xBEEF);
     uint256 private constant MODEL_ID = 1;
 
     function setUp() public {
-        flt = new FLT(admin);
-        flt.grantRole(flt.MINTER_ROLE(), admin);
-
-        stakingPool = new StakingPool(flt);
+        stakingPool = new StakingPool();
         oracle = new VerificationOracle(stakingPool);
 
         stakingPool.grantRole(stakingPool.ORACLE_ROLE(), address(oracle));
@@ -333,10 +327,8 @@ contract VerificationOracleTest is Test {
     }
 
     function _stake(address account, uint256 amount) private {
-        flt.mint(account, amount);
+        vm.deal(account, amount);
         vm.prank(account);
-        flt.approve(address(stakingPool), amount);
-        vm.prank(account);
-        stakingPool.stake(amount);
+        stakingPool.stake{value: amount}();
     }
 }

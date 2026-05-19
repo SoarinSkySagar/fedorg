@@ -30,7 +30,7 @@ contract RewardDistributorTest is Test {
         flt = new FLT(admin);
         flt.grantRole(flt.MINTER_ROLE(), admin);
         modelRegistry = new ModelRegistry(admin);
-        stakingPool = new StakingPool(flt);
+        stakingPool = new StakingPool();
         verificationOracle = new VerificationOracle(stakingPool);
         rewardDistributor = new RewardDistributor(flt, modelRegistry, verificationOracle, stakingPool);
 
@@ -229,11 +229,9 @@ contract RewardDistributorTest is Test {
     }
 
     function _stake(address account, uint256 amount) private {
-        flt.mint(account, amount);
+        vm.deal(account, amount);
         vm.prank(account);
-        flt.approve(address(stakingPool), amount);
-        vm.prank(account);
-        stakingPool.stake(amount);
+        stakingPool.stake{value: amount}();
     }
 
     function _signRound(

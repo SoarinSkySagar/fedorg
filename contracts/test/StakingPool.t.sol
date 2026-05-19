@@ -4,13 +4,10 @@ pragma solidity ^0.8.24;
 import {Test} from "forge-std/Test.sol";
 
 import {StakingPool} from "../src/StakingPool.sol";
-import {FLT} from "../src/tokens/FLT.sol";
 
 contract StakingPoolTest is Test {
-    FLT private flt;
     StakingPool private pool;
 
-    address private admin = address(this);
     address private oracle = address(0x0A11CE);
     address private rewardDistributor = address(0x0D157);
     address private client = address(0xCAFE);
@@ -18,25 +15,18 @@ contract StakingPoolTest is Test {
     uint256 private constant MODEL_ID = 1;
 
     function setUp() public {
-        flt = new FLT(admin);
-        flt.grantRole(flt.MINTER_ROLE(), admin);
-        pool = new StakingPool(flt);
+        pool = new StakingPool();
         pool.grantRole(pool.ORACLE_ROLE(), oracle);
         pool.grantRole(pool.SLASH_DRAIN_ROLE(), rewardDistributor);
     }
 
     function test_stake_belowMinStake_reverts() public {
         uint256 amount = pool.minStake() - 1;
-        _mintAndApprove(client, amount);
+        vm.deal(client, amount);
 
         vm.expectRevert(abi.encodeWithSelector(StakingPool.BelowMinimumStake.selector, amount, pool.minStake()));
         vm.prank(client);
-        pool.stake(amount);
-    }
-
-    function test_constructor_withZeroToken_reverts() public {
-        vm.expectRevert(StakingPool.ZeroAddress.selector);
-        new StakingPool(FLT(address(0)));
+        pool.stake{value: amount}();
     }
 
     function test_setMinStake_byAdmin_succeeds() public {
@@ -55,25 +45,26 @@ contract StakingPoolTest is Test {
 
     function test_stake_atExactlyMinStake_succeeds() public {
         uint256 amount = pool.minStake();
-        _mintAndApprove(client, amount);
+        vm.deal(client, amount);
 
         vm.prank(client);
-        pool.stake(amount);
+        pool.stake{value: amount}();
 
         assertEq(pool.stakes(client), amount);
-        assertEq(flt.balanceOf(address(pool)), amount);
+        assertEq(address(pool).balance, amount);
     }
 
     function test_stake_multipleStakes_accumulate() public {
         uint256 amount = pool.minStake();
-        _mintAndApprove(client, amount * 2);
+        vm.deal(client, amount * 2);
 
         vm.startPrank(client);
-        pool.stake(amount);
-        pool.stake(amount);
+        pool.stake{value: amount}();
+        pool.stake{value: amount}();
         vm.stopPrank();
 
         assertEq(pool.stakes(client), amount * 2);
+        assertEq(address(pool).balance, amount * 2);
     }
 
     function test_withdraw_whenUnlocked_succeeds() public {
@@ -84,7 +75,8 @@ contract StakingPoolTest is Test {
         pool.withdraw(amount);
 
         assertEq(pool.stakes(client), 0);
-        assertEq(flt.balanceOf(client), amount);
+        assertEq(client.balance, amount);
+        assertEq(address(pool).balance, 0);
     }
 
     function test_withdraw_whenLocked_reverts() public {
@@ -118,7 +110,7 @@ contract StakingPoolTest is Test {
         assertEq(pool.stakes(client), 0);
         assertEq(pool.slashPool(), amount);
         assertEq(pool.slashPoolByRound(MODEL_ID, 1), amount);
-        assertEq(flt.balanceOf(address(pool)), amount);
+        assertEq(address(pool).balance, amount);
     }
 
     function test_slash_byNonOracle_reverts() public {
@@ -150,7 +142,8 @@ contract StakingPoolTest is Test {
         pool.drainSlashPool(rewardDistributor, amount);
 
         assertEq(pool.slashPool(), 0);
-        assertEq(flt.balanceOf(rewardDistributor), amount);
+        assertEq(rewardDistributor.balance, amount);
+        assertEq(address(pool).balance, 0);
     }
 
     function test_drainSlashPool_toZeroAddress_reverts() public {
@@ -178,7 +171,8 @@ contract StakingPoolTest is Test {
         assertEq(drained, amount);
         assertEq(pool.slashPool(), 0);
         assertEq(pool.slashPoolByRound(MODEL_ID, 99), 0);
-        assertEq(flt.balanceOf(rewardDistributor), amount);
+        assertEq(rewardDistributor.balance, amount);
+        assertEq(address(pool).balance, 0);
     }
 
     function test_drainSlashPoolForRound_toZeroAddress_reverts() public {
@@ -229,15 +223,9 @@ contract StakingPoolTest is Test {
         assertEq(pool.stakes(otherClient), otherStake);
     }
 
-    function _mintAndApprove(address account, uint256 amount) private {
-        flt.mint(account, amount);
-        vm.prank(account);
-        flt.approve(address(pool), amount);
-    }
-
     function _stake(address account, uint256 amount) private {
-        _mintAndApprove(account, amount);
+        vm.deal(account, amount);
         vm.prank(account);
-        pool.stake(amount);
+        pool.stake{value: amount}();
     }
 }

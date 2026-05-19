@@ -65,10 +65,9 @@ contract DeployScriptHappyPathTest is Test {
         uint256[] memory sizes = _sizes();
         for (uint256 i = 0; i < participants.length; i++) {
             assertEq(flt.balanceOf(participants[i]), BOOTSTRAP_AMOUNT);
+            vm.deal(participants[i], 100 ether);
             vm.prank(participants[i]);
-            flt.approve(address(stakingPool), 100 ether);
-            vm.prank(participants[i]);
-            stakingPool.stake(100 ether);
+            stakingPool.stake{value: 100 ether}();
         }
 
         string memory architecture = "ResNet18";
