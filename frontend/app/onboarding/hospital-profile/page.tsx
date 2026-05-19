@@ -84,7 +84,7 @@ export default function HospitalProfilePage() {
 
   function onSubmit(data: FormValues) {
     localStorage.setItem("onboarding_hospital_profile", JSON.stringify(data))
-    router.push("/onboarding/stake")
+    router.push("/onboarding/connect?next=/onboarding/stake")
   }
 
   return (

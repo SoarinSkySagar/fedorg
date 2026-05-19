@@ -14,6 +14,14 @@ logger: structlog.BoundLogger = structlog.get_logger(__name__)
 _w3: Web3 | None = None
 _addresses: dict[str, str] = {}
 _contracts: dict[str, Any] = {}
+CORE_CONTRACT_NAMES = frozenset(
+    (
+        "ModelRegistry",
+        "StakingPool",
+        "VerificationOracle",
+        "RewardDistributor",
+    )
+)
 
 
 def _get_web3() -> Web3:
@@ -38,6 +46,8 @@ def _get_addresses() -> dict[str, str]:
 
 
 def _get_contract(name: str) -> Any:
+    if name not in CORE_CONTRACT_NAMES:
+        raise RuntimeError(f"Unsupported core contract '{name}'")
     if name not in _contracts:
         w3 = _get_web3()
         addresses = _get_addresses()

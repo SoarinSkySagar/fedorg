@@ -8,7 +8,7 @@ const client = new GraphQLClient(
 
 export type ClientStats = {
   totalRounds: number
-  fltEarned: string // formatted ether string
+  ethEarned: string // formatted ether string
   rank: number
 }
 
@@ -49,7 +49,7 @@ export type Round = {
 export type Participant = {
   address: string
   roundsParticipated: number
-  fltEarned: string
+  ethEarned: string
 }
 
 export type AuditEvent = {
@@ -67,7 +67,7 @@ export type RoundStatus = {
   startedAt: number
   endsAt: number
   completed: boolean
-  fltEarned: string | null
+  ethEarned: string | null
 }
 
 export type RoundParticipant = {
@@ -79,7 +79,7 @@ export type RoundParticipant = {
 // ─── Mock data (fallback when indexer is offline) ─────────────────────────────
 
 function mockClientStats(): ClientStats {
-  return { totalRounds: 0, fltEarned: "0", rank: 0 }
+  return { totalRounds: 0, ethEarned: "0", rank: 0 }
 }
 
 function mockActiveModels(): ActiveModel[] {
@@ -110,7 +110,7 @@ function mockRoundStatus(roundId: string): RoundStatus {
     startedAt: Date.now() / 1000,
     endsAt: Date.now() / 1000 + 3600,
     completed: false,
-    fltEarned: null,
+    ethEarned: null,
   }
 }
 
@@ -127,7 +127,7 @@ export async function getClientStats(address: string): Promise<ClientStats> {
         participations(where: { client: { id: $address } }) {
           items {
             id
-            rewardAmount
+            amountWei
             slashed
           }
         }
@@ -135,20 +135,20 @@ export async function getClientStats(address: string): Promise<ClientStats> {
     `
     const data = await client.request<{
       participations: {
-        items: Array<{ id: string; rewardAmount: string; slashed: boolean }>
+        items: Array<{ id: string; amountWei: string; slashed: boolean }>
       }
     }>(query, { address: address.toLowerCase() })
 
     const items = data.participations.items
     const totalRounds = items.length
-    const fltEarned = items.reduce(
-      (acc, p) => acc + BigInt(p.rewardAmount ?? "0"),
+    const ethEarned = items.reduce(
+      (acc, p) => acc + BigInt(p.amountWei ?? "0"),
       BigInt(0)
     )
 
     return {
       totalRounds,
-      fltEarned: (Number(fltEarned) / 1e18).toFixed(2),
+      ethEarned: (Number(ethEarned) / 1e18).toFixed(2),
       rank: 0,
     }
   } catch (e) {
@@ -229,7 +229,7 @@ export async function getRecentActivity(
           items {
             id
             createdAt
-            rewardAmount
+            amountWei
             slashed
             round {
               id
@@ -243,7 +243,7 @@ export async function getRecentActivity(
         items: Array<{
           id: string
           createdAt: number
-          rewardAmount: string
+          amountWei: string
           slashed: boolean
           round: { id: string }
         }>
@@ -259,11 +259,11 @@ export async function getRecentActivity(
           timestamp: p.createdAt,
         }
       }
-      if (p.rewardAmount && BigInt(p.rewardAmount) > 0) {
+      if (p.amountWei && BigInt(p.amountWei) > 0) {
         return {
           id: p.id,
           type: "reward_received" as const,
-          description: `You earned ${(Number(p.rewardAmount) / 1e18).toFixed(2)} FLT for round #${p.round.id}.`,
+          description: `You earned ${(Number(p.amountWei) / 1e18).toFixed(2)} ETH for round #${p.round.id}.`,
           timestamp: p.createdAt,
         }
       }
@@ -376,7 +376,7 @@ export async function getModelParticipants(
             client {
               id
               totalRounds
-              totalRewards
+              totalRewardsWei
             }
           }
         }
@@ -388,7 +388,7 @@ export async function getModelParticipants(
           client: {
             id: string
             totalRounds: number
-            totalRewards: string
+            totalRewardsWei: string
           }
         }>
       }
@@ -402,7 +402,7 @@ export async function getModelParticipants(
         participants.push({
           address: p.client.id,
           roundsParticipated: p.client.totalRounds ?? 0,
-          fltEarned: (Number(p.client.totalRewards ?? "0") / 1e18).toFixed(2),
+          ethEarned: (Number(p.client.totalRewardsWei ?? "0") / 1e18).toFixed(2),
         })
       }
     }
@@ -472,7 +472,7 @@ export async function getRoundStatus(roundId: string): Promise<RoundStatus> {
           startedAt
           endsAt
           completed
-          totalRewardAmount
+          totalRewardAmountWei
         }
       }
     `
@@ -484,7 +484,7 @@ export async function getRoundStatus(roundId: string): Promise<RoundStatus> {
         startedAt: number
         endsAt: number
         completed: boolean
-        totalRewardAmount: string | null
+        totalRewardAmountWei: string | null
       }
     }>(query, { roundId })
 
@@ -496,8 +496,8 @@ export async function getRoundStatus(roundId: string): Promise<RoundStatus> {
       startedAt: r.startedAt,
       endsAt: r.endsAt,
       completed: r.completed,
-      fltEarned: r.totalRewardAmount
-        ? (Number(r.totalRewardAmount) / 1e18).toFixed(2)
+      ethEarned: r.totalRewardAmountWei
+        ? (Number(r.totalRewardAmountWei) / 1e18).toFixed(2)
         : null,
     }
   } catch (e) {

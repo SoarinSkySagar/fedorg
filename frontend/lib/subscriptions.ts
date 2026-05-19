@@ -23,7 +23,7 @@ export function subscribeToRoundUpdates(
   onData: (data: {
     phase?: number
     completed?: boolean
-    totalRewardAmount?: string | null
+    totalRewardAmountWei?: string | null
   }) => void,
   onError?: (err: unknown) => void
 ): () => void {
@@ -37,7 +37,7 @@ export function subscribeToRoundUpdates(
           id
           phase: currentPhase
           completed
-          totalRewardAmount
+          totalRewardAmountWei
         }
       }`,
       variables: { id: roundId },

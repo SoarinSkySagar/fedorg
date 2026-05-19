@@ -12,7 +12,7 @@ All PoT state is scoped by:
 
 - `modelId` is the `ModelRegistry` id returned by `registerModel`.
 - `roundId` is the per-model round counter. It starts at `1` and increments by one for each committed round of that model.
-- `client` is the EVM address that stakes FLT and commits the PoT hash.
+- `client` is the EVM address that stakes ETH and commits the PoT hash.
 
 `roundId` is not globally unique. Two different models may both have `roundId == 1`, so oracle status, slash accounting, and indexer rows must never be keyed only by `roundId`.
 
@@ -246,7 +246,7 @@ The participation lock exists to prevent a client from committing a hash, withdr
 
 ## 6. Slash-Pool Accounting
 
-Slashed FLT is held by `StakingPool` and accounted by:
+Slashed ETH is held by `StakingPool` and accounted by:
 
 ```text
 (modelId, roundId)
@@ -294,7 +294,7 @@ The following state must include `modelId` in its key:
 
 The following state is intentionally client-level:
 
-- Total FLT stake.
+- Total ETH stake.
 - Current `lockedUntilBlock`.
 
 A client may participate in multiple models when its client-level stake lock permits a new commitment, but one model's verification decision must not make the client confirmed, rejected, rewarded, or slashed for another model.

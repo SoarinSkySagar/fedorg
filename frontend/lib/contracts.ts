@@ -1,42 +1,12 @@
 // Minimal ABIs — only functions needed by the UI
 
-const FltAbi = [
-  {
-    name: "mint",
-    type: "function",
-    inputs: [
-      { name: "to", type: "address" },
-      { name: "amount", type: "uint256" },
-    ],
-    outputs: [],
-    stateMutability: "nonpayable",
-  },
-  {
-    name: "approve",
-    type: "function",
-    inputs: [
-      { name: "spender", type: "address" },
-      { name: "amount", type: "uint256" },
-    ],
-    outputs: [{ name: "", type: "bool" }],
-    stateMutability: "nonpayable",
-  },
-  {
-    name: "balanceOf",
-    type: "function",
-    inputs: [{ name: "account", type: "address" }],
-    outputs: [{ name: "", type: "uint256" }],
-    stateMutability: "view",
-  },
-] as const
-
 const StakingPoolAbi = [
   {
     name: "stake",
     type: "function",
-    inputs: [{ name: "amount", type: "uint256" }],
+    inputs: [],
     outputs: [],
-    stateMutability: "nonpayable",
+    stateMutability: "payable",
   },
   {
     name: "withdraw",
@@ -149,10 +119,5 @@ export const CONTRACTS = {
     address: (process.env.NEXT_PUBLIC_REWARD_DISTRIBUTOR_ADDRESS ??
       ZERO_ADDRESS) as `0x${string}`,
     abi: RewardDistributorAbi,
-  },
-  flt: {
-    address: (process.env.NEXT_PUBLIC_FLT_ADDRESS ??
-      ZERO_ADDRESS) as `0x${string}`,
-    abi: FltAbi,
   },
 } as const

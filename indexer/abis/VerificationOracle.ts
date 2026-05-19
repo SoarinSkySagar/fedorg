@@ -41,7 +41,12 @@ export const VerificationOracleAbi = [
     "name": "commitPoT",
     "inputs": [
       {
-        "name": "round",
+        "name": "modelId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "roundId",
         "type": "uint256",
         "internalType": "uint256"
       },
@@ -59,7 +64,12 @@ export const VerificationOracleAbi = [
     "name": "confirmValid",
     "inputs": [
       {
-        "name": "round",
+        "name": "modelId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "roundId",
         "type": "uint256",
         "internalType": "uint256"
       },
@@ -135,10 +145,70 @@ export const VerificationOracleAbi = [
   },
   {
     "type": "function",
+    "name": "participationLockBlocks",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "participationStatus",
+    "inputs": [
+      {
+        "name": "modelId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "roundId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "client",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "status",
+        "type": "uint8",
+        "internalType": "enum VerificationOracle.ParticipationStatus"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "penaltyLockBlocks",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "potHashes",
     "inputs": [
       {
-        "name": "round",
+        "name": "modelId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "roundId",
         "type": "uint256",
         "internalType": "uint256"
       },
@@ -162,7 +232,12 @@ export const VerificationOracleAbi = [
     "name": "rejected",
     "inputs": [
       {
-        "name": "round",
+        "name": "modelId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "roundId",
         "type": "uint256",
         "internalType": "uint256"
       },
@@ -204,7 +279,12 @@ export const VerificationOracleAbi = [
     "name": "reportInvalid",
     "inputs": [
       {
-        "name": "round",
+        "name": "modelId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "roundId",
         "type": "uint256",
         "internalType": "uint256"
       },
@@ -235,6 +315,32 @@ export const VerificationOracleAbi = [
         "name": "account",
         "type": "address",
         "internalType": "address"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "setParticipationLockBlocks",
+    "inputs": [
+      {
+        "name": "newLockBlocks",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "setPenaltyLockBlocks",
+    "inputs": [
+      {
+        "name": "newLockBlocks",
+        "type": "uint256",
+        "internalType": "uint256"
       }
     ],
     "outputs": [],
@@ -303,7 +409,12 @@ export const VerificationOracleAbi = [
     "name": "verified",
     "inputs": [
       {
-        "name": "round",
+        "name": "modelId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "roundId",
         "type": "uint256",
         "internalType": "uint256"
       },
@@ -324,10 +435,54 @@ export const VerificationOracleAbi = [
   },
   {
     "type": "event",
+    "name": "ParticipationLockBlocksUpdated",
+    "inputs": [
+      {
+        "name": "previousLockBlocks",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      },
+      {
+        "name": "newLockBlocks",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "PenaltyLockBlocksUpdated",
+    "inputs": [
+      {
+        "name": "previousLockBlocks",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      },
+      {
+        "name": "newLockBlocks",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
     "name": "PoTCommitted",
     "inputs": [
       {
-        "name": "round",
+        "name": "modelId",
+        "type": "uint256",
+        "indexed": true,
+        "internalType": "uint256"
+      },
+      {
+        "name": "roundId",
         "type": "uint256",
         "indexed": true,
         "internalType": "uint256"
@@ -352,7 +507,13 @@ export const VerificationOracleAbi = [
     "name": "PoTConfirmed",
     "inputs": [
       {
-        "name": "round",
+        "name": "modelId",
+        "type": "uint256",
+        "indexed": true,
+        "internalType": "uint256"
+      },
+      {
+        "name": "roundId",
         "type": "uint256",
         "indexed": true,
         "internalType": "uint256"
@@ -371,7 +532,13 @@ export const VerificationOracleAbi = [
     "name": "PoTRejected",
     "inputs": [
       {
-        "name": "round",
+        "name": "modelId",
+        "type": "uint256",
+        "indexed": true,
+        "internalType": "uint256"
+      },
+      {
+        "name": "roundId",
         "type": "uint256",
         "indexed": true,
         "internalType": "uint256"
@@ -511,7 +678,12 @@ export const VerificationOracleAbi = [
     "name": "AlreadyCommitted",
     "inputs": [
       {
-        "name": "round",
+        "name": "modelId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "roundId",
         "type": "uint256",
         "internalType": "uint256"
       },
@@ -550,10 +722,46 @@ export const VerificationOracleAbi = [
   },
   {
     "type": "error",
+    "name": "InvalidParticipationStatus",
+    "inputs": [
+      {
+        "name": "modelId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "roundId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "client",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "current",
+        "type": "uint8",
+        "internalType": "enum VerificationOracle.ParticipationStatus"
+      },
+      {
+        "name": "expected",
+        "type": "uint8",
+        "internalType": "enum VerificationOracle.ParticipationStatus"
+      }
+    ]
+  },
+  {
+    "type": "error",
     "name": "NoCommitment",
     "inputs": [
       {
-        "name": "round",
+        "name": "modelId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "roundId",
         "type": "uint256",
         "internalType": "uint256"
       },
@@ -568,6 +776,22 @@ export const VerificationOracleAbi = [
     "type": "error",
     "name": "ReentrancyGuardReentrantCall",
     "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "StakeLocked",
+    "inputs": [
+      {
+        "name": "client",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "lockedUntilBlock",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ]
   },
   {
     "type": "error",

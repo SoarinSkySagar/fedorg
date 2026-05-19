@@ -2,7 +2,7 @@
 
 import { useCallback, useState } from "react";
 import { useConnect, useAccount, useSignMessage } from "wagmi";
-import { coinbaseWallet } from "wagmi/connectors";
+import { injected } from "wagmi/connectors";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -23,15 +23,11 @@ export function SignInButton({ onSuccess, className }: SignInButtonProps) {
   const handleSignIn = useCallback(async () => {
     setPending(true);
     try {
-      // Step 1: connect (triggers Coinbase passkey flow)
+      // Step 1: connect via browser wallet (MetaMask, Rabby, etc.)
       let address: `0x${string}`;
       if (!isConnected) {
         const result = await connectAsync({
-          connector: coinbaseWallet({
-            appName: "Onchain FL",
-            appLogoUrl: "https://onchain-fl.vercel.app/logo.png",
-            preference: "smartWalletOnly",
-          }),
+          connector: injected(),
           chainId: wagmiConfig.chains[0].id,
         });
         address = result.accounts[0];

@@ -53,7 +53,7 @@ contract VerificationOracle is AccessControl, ReentrancyGuard {
     }
 
     /// @notice Updates the amount slashed for an invalid Proof-of-Training submission.
-    /// @param newSlashAmount New slash amount in FLT wei.
+    /// @param newSlashAmount New slash amount in wei.
     function setSlashAmount(uint256 newSlashAmount) external onlyRole(DEFAULT_ADMIN_ROLE) {
         uint256 previousSlashAmount = slashAmount;
         slashAmount = newSlashAmount;

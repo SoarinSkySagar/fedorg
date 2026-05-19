@@ -1,0 +1,95 @@
+/* Shared page background + shell styles for fedlearn pages */
+
+.pageBg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(900px 600px at 78% -10%, rgba(139,124,255,0.07), transparent 60%),
+    radial-gradient(800px 700px at 12% 20%, rgba(43,212,156,0.05), transparent 60%),
+    radial-gradient(1200px 800px at 50% 100%, rgba(79,216,228,0.04), transparent 60%),
+    linear-gradient(180deg, #08090C 0%, #0A0B10 60%, #08090C 100%);
+}
+
+.gridBg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse 80% 60% at 50% 30%, #000 30%, transparent 80%);
+}
+
+.shell {
+  position: relative;
+  z-index: 1;
+}
+
+.page {
+  background: var(--fl-bg-0);
+  color: var(--fl-fg-0);
+  font-family: var(--font-geist-sans);
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Section primitives */
+.section {
+  position: relative;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 96px 32px;
+  border-top: 1px solid var(--fl-hairline);
+}
+
+.sectionEyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--fl-fg-3);
+  font-family: var(--font-geist-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin-bottom: 18px;
+  white-space: nowrap;
+  flex-wrap: wrap;
+}
+
+.sectionEyebrow .sq {
+  width: 6px;
+  height: 6px;
+  background: var(--fl-grad);
+  border-radius: 1px;
+}
+
+.sectionEyebrow .idx {
+  color: var(--fl-fg-2);
+}
+
+.sectionTitle {
+  font-size: clamp(36px, 3.6vw, 52px);
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+  font-weight: 600;
+  color: var(--fl-fg-0);
+  margin: 0 0 18px;
+  max-width: 880px;
+}
+
+.sectionLede {
+  color: var(--fl-fg-1);
+  font-size: 17px;
+  line-height: 1.55;
+  max-width: 720px;
+  margin: 0 0 48px;
+}
+
+@media (max-width: 960px) {
+  .section { padding: 64px 20px; }
+}

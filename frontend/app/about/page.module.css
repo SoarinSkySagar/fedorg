@@ -1,0 +1,147 @@
+/* ---- Tokens + bg ---- */
+.page {
+  background: var(--fl-bg-0);
+  color: var(--fl-fg-0);
+  font-family: var(--font-geist-sans);
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+.pageBg {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(900px 600px at 78% -10%, rgba(139,124,255,0.07), transparent 60%),
+    radial-gradient(800px 700px at 12% 20%, rgba(43,212,156,0.05), transparent 60%),
+    radial-gradient(1200px 800px at 50% 100%, rgba(79,216,228,0.04), transparent 60%),
+    linear-gradient(180deg, #08090C 0%, #0A0B10 60%, #08090C 100%);
+}
+.gridBg {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse 80% 60% at 50% 30%, #000 30%, transparent 80%);
+}
+.shell { position: relative; z-index: 1; }
+
+/* ---- Hero ---- */
+.aboutHero {
+  max-width: 1280px; margin: 0 auto;
+  padding: 72px 32px 64px;
+}
+.eyebrow {
+  display: inline-flex; align-items: center; gap: 10px;
+  color: var(--fl-fg-3); font-family: var(--font-geist-mono); font-size: 11.5px;
+  letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 16px;
+}
+.eyebrowSq { width: 6px; height: 6px; background: var(--fl-grad); border-radius: 1px; }
+.heroH1 {
+  font-size: clamp(40px, 4.8vw, 68px); line-height: 1.02;
+  letter-spacing: -0.03em; font-weight: 600; color: var(--fl-fg-0);
+  margin: 0 0 20px; max-width: 860px; text-wrap: balance;
+}
+.heroH1 em { background: var(--fl-grad); -webkit-background-clip: text; background-clip: text; color: transparent; font-style: normal; }
+.heroLede { color: var(--fl-fg-1); font-size: 18px; line-height: 1.55; max-width: 680px; margin: 0 0 40px; }
+.heroLede b { color: var(--fl-fg-0); font-weight: 500; }
+
+/* ---- Institution panel ---- */
+.instPanel { display: grid; grid-template-columns: 1fr 320px; gap: 48px; align-items: start; }
+.instCrest {
+  display: flex; align-items: center; gap: 16px;
+  padding: 18px 20px; border: 1px solid var(--fl-hairline);
+  border-radius: 14px; background: rgba(255,255,255,0.015); margin-bottom: 24px;
+}
+.instShield {
+  width: 52px; height: 52px; border-radius: 10px; flex-shrink: 0;
+  border: 1px solid var(--fl-hairline-strong);
+  background: conic-gradient(from 220deg, rgba(79,216,228,0.18), rgba(43,212,156,0.18), rgba(139,124,255,0.18), rgba(79,216,228,0.18));
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-geist-mono); font-size: 11px; color: var(--fl-fg-0); font-weight: 600; letter-spacing: 0.04em;
+}
+.instName { font-size: 15.5px; color: var(--fl-fg-0); font-weight: 500; }
+.instSub { font-size: 13px; color: var(--fl-fg-2); margin-top: 3px; }
+.instMeta { display: flex; flex-wrap: wrap; gap: 0; margin-bottom: 24px; border: 1px solid var(--fl-hairline); border-radius: 12px; overflow: hidden; }
+.metaCell {
+  padding: 14px 18px; border-left: 1px solid var(--fl-hairline);
+  background: rgba(255,255,255,0.012); flex: 1; min-width: 120px;
+}
+.metaK { font-family: var(--font-geist-mono); font-size: 10.5px; color: var(--fl-fg-3); letter-spacing: 0.06em; text-transform: uppercase; }
+.metaV { font-size: 14px; color: var(--fl-fg-0); margin-top: 6px; }
+.instP { color: var(--fl-fg-1); font-size: 15px; line-height: 1.6; margin: 0; }
+
+.instRight { }
+.instRightLbl { font-family: var(--font-geist-mono); font-size: 10.5px; color: var(--fl-fg-3); letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 12px; }
+.supCard {
+  display: flex; align-items: center; gap: 14px;
+  padding: 18px 20px; border: 1px solid var(--fl-hairline-strong);
+  border-radius: 14px; background: rgba(43,212,156,0.04);
+}
+.supAvatar {
+  width: 44px; height: 44px; border-radius: 10px; flex-shrink: 0;
+  background: linear-gradient(135deg, var(--fl-g-cyan), var(--fl-g-emerald));
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-geist-mono); font-size: 13px; font-weight: 600; color: #07120E;
+}
+.supRole { font-family: var(--font-geist-mono); font-size: 10px; color: var(--fl-g-emerald); letter-spacing: 0.08em; text-transform: uppercase; }
+.supName { font-size: 15px; color: var(--fl-fg-0); font-weight: 500; margin-top: 3px; }
+.supDept { font-size: 12.5px; color: var(--fl-fg-2); margin-top: 2px; }
+
+/* ---- Section primitives ---- */
+.section { position: relative; max-width: 1280px; margin: 0 auto; padding: 80px 32px; border-top: 1px solid var(--fl-hairline); }
+.sectionEyebrow {
+  display: inline-flex; align-items: center; gap: 10px;
+  color: var(--fl-fg-3); font-family: var(--font-geist-mono); font-size: 11.5px;
+  letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 18px;
+}
+.sq { width: 6px; height: 6px; background: var(--fl-grad); border-radius: 1px; }
+.idx { color: var(--fl-fg-2); }
+.sectionTitle { font-size: clamp(32px, 3.2vw, 48px); line-height: 1.05; letter-spacing: -0.025em; font-weight: 600; color: var(--fl-fg-0); margin: 0 0 14px; max-width: 860px; }
+.sectionLede { color: var(--fl-fg-1); font-size: 17px; line-height: 1.55; max-width: 720px; margin: 0 0 40px; }
+
+/* ---- Team ---- */
+.teamGrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+.memberCard {
+  border: 1px solid var(--fl-hairline); border-radius: 14px;
+  padding: 22px; background: rgba(255,255,255,0.012);
+}
+.memberHead { display: flex; justify-content: space-between; margin-bottom: 12px; }
+.memberNum { font-family: var(--font-geist-mono); font-size: 11px; color: var(--fl-fg-3); letter-spacing: 0.06em; }
+.memberId { font-family: var(--font-geist-mono); font-size: 11px; color: var(--fl-fg-3); }
+.memberName { font-size: 17px; font-weight: 600; color: var(--fl-fg-0); letter-spacing: -0.01em; margin-bottom: 4px; }
+.memberVertical { font-family: var(--font-geist-mono); font-size: 11px; color: var(--fl-g-emerald); letter-spacing: 0.04em; margin-bottom: 12px; }
+.memberDetail { font-size: 13.5px; color: var(--fl-fg-2); line-height: 1.5; margin: 0 0 16px; }
+.memberChips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-family: var(--font-geist-mono); font-size: 10.5px; padding: 3px 8px; border: 1px solid var(--fl-hairline); border-radius: 999px; color: var(--fl-fg-2); background: rgba(255,255,255,0.015); }
+
+/* ---- Timeline ---- */
+.timeline { display: flex; flex-direction: column; gap: 0; }
+.timelineRow { display: grid; grid-template-columns: 96px 24px 1fr; gap: 24px; align-items: start; padding: 24px 0; border-top: 1px dashed var(--fl-hairline); }
+.timelineDate { font-family: var(--font-geist-mono); font-size: 11.5px; color: var(--fl-fg-3); letter-spacing: 0.04em; padding-top: 2px; }
+.timelineDot {
+  width: 12px; height: 12px; border-radius: 50%;
+  border: 2px solid var(--fl-g-emerald); background: var(--fl-bg-0);
+  margin-top: 2px; flex-shrink: 0;
+}
+.timelineLabel { font-size: 14.5px; font-weight: 500; color: var(--fl-fg-0); margin-bottom: 6px; }
+.timelineDesc { font-size: 13.5px; color: var(--fl-fg-2); line-height: 1.5; margin: 0; }
+.timelineContent { }
+
+/* ---- References ---- */
+.refList { display: flex; flex-direction: column; gap: 0; }
+.refRow { display: grid; grid-template-columns: 48px 1fr; gap: 20px; padding: 18px 0; border-top: 1px dashed var(--fl-hairline); align-items: start; }
+.refKey { font-family: var(--font-geist-mono); font-size: 11.5px; color: var(--fl-fg-3); padding-top: 2px; }
+.refTitle { font-size: 14.5px; color: var(--fl-fg-0); font-weight: 500; line-height: 1.4; margin-bottom: 4px; }
+.refMeta { font-size: 12.5px; color: var(--fl-fg-2); margin-bottom: 4px; }
+.refNote { font-family: var(--font-geist-mono); font-size: 11px; color: var(--fl-g-emerald); letter-spacing: 0.03em; }
+
+/* ---- Responsive ---- */
+@media (max-width: 960px) {
+  .aboutHero { padding: 48px 20px 40px; }
+  .instPanel { grid-template-columns: 1fr; }
+  .section { padding: 56px 20px; }
+  .teamGrid { grid-template-columns: 1fr; }
+  .timelineRow { grid-template-columns: 80px 16px 1fr; gap: 14px; }
+  .instMeta { flex-direction: column; }
+  .metaCell { border-left: 0; border-top: 1px solid var(--fl-hairline); }
+}

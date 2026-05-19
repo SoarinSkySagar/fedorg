@@ -25,6 +25,7 @@ import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
 import { toast } from "sonner"
 import { ExternalLink } from "lucide-react"
+import { formatUsdFromEth } from "@/lib/currency"
 
 const BASESCAN = process.env.NEXT_PUBLIC_BASESCAN_URL ?? "https://sepolia.basescan.org"
 
@@ -93,7 +94,7 @@ export default function RoundMonitorPage({
 
   // WebSocket subscription — overrides polling for round state changes
   const handleRoundUpdate = useCallback(
-    (data: { phase?: number; completed?: boolean; totalRewardAmount?: string | null }) => {
+    (data: { phase?: number; completed?: boolean; totalRewardAmountWei?: string | null }) => {
       queryClient.setQueryData(
         ["round-status", roundId],
         (old: typeof roundStatus) => {
@@ -102,10 +103,10 @@ export default function RoundMonitorPage({
             ...old,
             phase: data.phase ?? old.phase,
             completed: data.completed ?? old.completed,
-            fltEarned:
-              data.totalRewardAmount != null
-                ? (Number(data.totalRewardAmount) / 1e18).toFixed(2)
-                : old.fltEarned,
+            ethEarned:
+              data.totalRewardAmountWei != null
+                ? (Number(data.totalRewardAmountWei) / 1e18).toFixed(2)
+                : old.ethEarned,
           }
         }
       )
@@ -141,10 +142,10 @@ export default function RoundMonitorPage({
     }
     if (!toastShown.current) {
       toastShown.current = true
-      const flt = roundStatus.fltEarned
-      if (flt && parseFloat(flt) > 0) {
-        toast.success(`Round complete! You earned ${flt} FLT`, {
-          description: "Rewards have been distributed to your wallet.",
+      const earnedEth = roundStatus.ethEarned
+      if (earnedEth && parseFloat(earnedEth) > 0) {
+        toast.success(`Round complete! You earned ${earnedEth} ETH`, {
+          description: "Rewards have been added to your account.",
           duration: 8000,
         })
       } else {
@@ -154,10 +155,11 @@ export default function RoundMonitorPage({
         })
       }
     }
-  }, [roundStatus?.completed, roundStatus?.fltEarned])
+  }, [roundStatus?.completed, roundStatus?.ethEarned])
 
-  const fltAmount = parseFloat(roundStatus?.fltEarned ?? "0")
-  const animatedFlt = useCountUp(fltAmount, 1400, roundStatus?.completed === true)
+  const ethAmount = parseFloat(roundStatus?.ethEarned ?? "0")
+  const animatedEth = useCountUp(ethAmount, 1400, roundStatus?.completed === true)
+  const rewardUsd = formatUsdFromEth(roundStatus?.ethEarned)
 
   const userParticipant = participants?.find(
     (p) => address && p.address.toLowerCase() === address.toLowerCase()
@@ -198,14 +200,14 @@ export default function RoundMonitorPage({
               Round complete!
             </CardTitle>
             <CardDescription>
-              {fltAmount > 0 ? (
+              {ethAmount > 0 ? (
                 <>
                   You earned{" "}
                   <span className="text-xl font-bold tabular-nums text-green-700 dark:text-green-300">
-                    {animatedFlt.toFixed(2)}
+                    {animatedEth.toFixed(2)}
                   </span>{" "}
-                  FLT for your contribution.
-                  {roundStatus.fltEarned && (
+                  ETH for your contribution{rewardUsd ? ` (${rewardUsd})` : ""}.
+                  {roundStatus.ethEarned && (
                     <> &nbsp;</>
                   )}
                 </>
@@ -214,7 +216,7 @@ export default function RoundMonitorPage({
               )}
             </CardDescription>
           </CardHeader>
-          {roundStatus.fltEarned && (
+          {roundStatus.ethEarned && (
             <CardContent>
               <a
                 href={`${BASESCAN}/address/${address}`}

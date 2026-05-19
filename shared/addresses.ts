@@ -2,8 +2,6 @@ import deployment31337 from "../contracts/deployments/31337.json" assert { type:
 import deployment84532 from "../contracts/deployments/84532.json" assert { type: "json" };
 
 export type ContractName =
-  | "FLT"
-  | "GVT"
   | "ModelRegistry"
   | "StakingPool"
   | "VerificationOracle"
@@ -15,7 +13,7 @@ export type Deployment = {
   deploymentBlock?: number;
   deployer?: string;
   aggregator?: string;
-  bootstrapAmount?: string | number;
+  rewardSeedAmount?: string | number;
 } & Record<ContractName, string>;
 
 export const deployments: Record<number, Deployment> = {

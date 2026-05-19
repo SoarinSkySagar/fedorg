@@ -75,17 +75,17 @@ ponder.on("VerificationOracle:PoTCommitted", async ({ event, context }) => {
   const { args, block, transaction } = event;
 
   console.info(
-    `[PoTCommitted] round=${args.round} client=${args.client} tx=${transaction.hash} block=${block.number}`,
+    `[PoTCommitted] round=${args.roundId} client=${args.client} tx=${transaction.hash} block=${block.number}`,
   );
 
-  // Find matching Participation: roundId ends with "-${args.round}"
+  // Find matching Participation: roundId ends with "-${args.roundId}"
   const rows = await db.sql
     .select({ roundId: schema.Participation.roundId, client: schema.Participation.client })
     .from(schema.Participation)
     .where(
       and(
         eq(schema.Participation.client, args.client),
-        like(schema.Participation.roundId, `%-${args.round}`),
+        like(schema.Participation.roundId, `%-${args.roundId}`),
       ),
     )
     .limit(1);
@@ -93,7 +93,7 @@ ponder.on("VerificationOracle:PoTCommitted", async ({ event, context }) => {
   const row = rows[0];
   if (!row) {
     console.warn(
-      `[PoTCommitted] no Participation found for round=${args.round} client=${args.client}`,
+      `[PoTCommitted] no Participation found for round=${args.roundId} client=${args.client}`,
     );
     return;
   }
@@ -110,7 +110,7 @@ ponder.on("VerificationOracle:PoTConfirmed", async ({ event, context }) => {
   const { args, block, transaction } = event;
 
   console.info(
-    `[PoTConfirmed] round=${args.round} client=${args.client} tx=${transaction.hash} block=${block.number}`,
+    `[PoTConfirmed] round=${args.roundId} client=${args.client} tx=${transaction.hash} block=${block.number}`,
   );
 
   const rows = await db.sql
@@ -119,7 +119,7 @@ ponder.on("VerificationOracle:PoTConfirmed", async ({ event, context }) => {
     .where(
       and(
         eq(schema.Participation.client, args.client),
-        like(schema.Participation.roundId, `%-${args.round}`),
+        like(schema.Participation.roundId, `%-${args.roundId}`),
       ),
     )
     .limit(1);
@@ -127,7 +127,7 @@ ponder.on("VerificationOracle:PoTConfirmed", async ({ event, context }) => {
   const row = rows[0];
   if (!row) {
     console.warn(
-      `[PoTConfirmed] no Participation found for round=${args.round} client=${args.client}`,
+      `[PoTConfirmed] no Participation found for round=${args.roundId} client=${args.client}`,
     );
     return;
   }
@@ -144,7 +144,7 @@ ponder.on("VerificationOracle:PoTRejected", async ({ event, context }) => {
   const { args, block, transaction } = event;
 
   console.info(
-    `[PoTRejected] round=${args.round} client=${args.client} tx=${transaction.hash} block=${block.number}`,
+    `[PoTRejected] round=${args.roundId} client=${args.client} tx=${transaction.hash} block=${block.number}`,
   );
 
   const rows = await db.sql
@@ -153,7 +153,7 @@ ponder.on("VerificationOracle:PoTRejected", async ({ event, context }) => {
     .where(
       and(
         eq(schema.Participation.client, args.client),
-        like(schema.Participation.roundId, `%-${args.round}`),
+        like(schema.Participation.roundId, `%-${args.roundId}`),
       ),
     )
     .limit(1);
@@ -161,7 +161,7 @@ ponder.on("VerificationOracle:PoTRejected", async ({ event, context }) => {
   const row = rows[0];
   if (!row) {
     console.warn(
-      `[PoTRejected] no Participation found for round=${args.round} client=${args.client}`,
+      `[PoTRejected] no Participation found for round=${args.roundId} client=${args.client}`,
     );
     return;
   }
@@ -175,9 +175,10 @@ ponder.on("VerificationOracle:PoTRejected", async ({ event, context }) => {
 
   await db.insert(schema.Slash).values({
     id: transaction.hash,
+    modelId: args.modelId,
+    roundId: args.roundId,
     client: args.client,
-    amount: slashAmount,
-    round: args.round,
+    amountWei: slashAmount,
     reason: args.reason,
     txHash: transaction.hash,
     timestamp: block.timestamp,
@@ -200,13 +201,13 @@ ponder.on("StakingPool:Staked", async ({ event, context }) => {
   await db.insert(schema.Stake).values({
     id: args.client,
     client: args.client,
-    currentAmount: args.amount,
-    lifetimeStaked: args.amount,
-    lifetimeWithdrawn: 0n,
-    lifetimeSlashed: 0n,
+    currentStakeWei: args.amount,
+    lifetimeStakedWei: args.amount,
+    lifetimeWithdrawnWei: 0n,
+    lifetimeSlashedWei: 0n,
   }).onConflictDoUpdate((row) => ({
-    currentAmount: row.currentAmount + args.amount,
-    lifetimeStaked: row.lifetimeStaked + args.amount,
+    currentStakeWei: row.currentStakeWei + args.amount,
+    lifetimeStakedWei: row.lifetimeStakedWei + args.amount,
   }));
 });
 
@@ -223,8 +224,8 @@ ponder.on("StakingPool:Withdrawn", async ({ event, context }) => {
   if (!existing) return;
 
   await db.update(schema.Stake, { id: args.client }).set((row) => ({
-    currentAmount: row.currentAmount - args.amount,
-    lifetimeWithdrawn: row.lifetimeWithdrawn + args.amount,
+    currentStakeWei: row.currentStakeWei - args.amount,
+    lifetimeWithdrawnWei: row.lifetimeWithdrawnWei + args.amount,
   }));
 });
 
@@ -234,15 +235,15 @@ ponder.on("StakingPool:Slashed", async ({ event, context }) => {
   const { args, transaction, block } = event;
 
   console.info(
-    `[Slashed] client=${args.client} amount=${args.amount} round=${args.round} tx=${transaction.hash} block=${block.number}`,
+    `[Slashed] client=${args.client} amount=${args.amount} round=${args.roundId} tx=${transaction.hash} block=${block.number}`,
   );
 
   const existing = await db.find(schema.Stake, { id: args.client });
   if (!existing) return;
 
   await db.update(schema.Stake, { id: args.client }).set((row) => ({
-    currentAmount: row.currentAmount - args.amount,
-    lifetimeSlashed: row.lifetimeSlashed + args.amount,
+    currentStakeWei: row.currentStakeWei - args.amount,
+    lifetimeSlashedWei: row.lifetimeSlashedWei + args.amount,
   }));
 });
 
@@ -264,7 +265,7 @@ ponder.on("RewardDistributor:RewardDistributed", async ({ event, context }) => {
     await db.insert(schema.Reward).values({
       roundId,
       client,
-      amount,
+      amountWei: amount,
       distributedAt: block.timestamp,
       txHash: transaction.hash,
     }).onConflictDoNothing();

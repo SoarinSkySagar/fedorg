@@ -57,14 +57,6 @@ class ClientWallet:
 
         addresses = _load_addresses()
 
-        # FLT token contract (for approve before stake)
-        flt_addr = addresses.get("FLT", "")
-        self._flt = (
-            self._w3.eth.contract(address=Web3.to_checksum_address(flt_addr), abi=_load_abi("FLT"))
-            if flt_addr
-            else None
-        )
-
         # StakingPool contract
         sp_addr = addresses.get("StakingPool", "")
         self._staking = (
@@ -94,7 +86,7 @@ class ClientWallet:
     # ------------------------------------------------------------------
 
     def check_stake(self) -> int:
-        """Return the caller's current FLT stake in wei."""
+        """Return the caller's current ETH stake in wei."""
         if self._staking is None:
             raise RuntimeError("StakingPool contract not configured")
         result: int = self._staking.functions.stakes(self._account.address).call()
@@ -102,7 +94,7 @@ class ClientWallet:
         return result
 
     async def check_rewards(self) -> list[dict[str, Any]]:
-        """Query per-round FLT rewards from the Ponder GraphQL endpoint.
+        """Query per-round ETH rewards from the Ponder GraphQL endpoint.
 
         Returns a list of {roundId, amount, distributedAt} dicts.
         Uses Ponder rather than direct chain reads because the reward
@@ -139,7 +131,7 @@ class ClientWallet:
     # ------------------------------------------------------------------
 
     async def stake(self, amount: int) -> str:
-        """Approve and stake *amount* FLT wei.
+        """Stake *amount* wei as native ETH.
 
         Idempotent: if current stake >= amount, skips the tx.
         Returns the stake tx hash (or "" if already staked).
@@ -149,18 +141,11 @@ class ClientWallet:
             logger.info("stake_skipped_already_sufficient", stake=current, wanted=amount)
             return ""
 
-        if self._flt is None or self._staking is None:
-            raise RuntimeError("FLT or StakingPool contract not configured")
+        if self._staking is None:
+            raise RuntimeError("StakingPool contract not configured")
 
-        # Approve the staking pool to spend FLT
-        sp_addr = self._staking.address
-        allowance: int = self._flt.functions.allowance(self._account.address, sp_addr).call()
-        if allowance < amount:
-            approve_fn = self._flt.functions.approve(sp_addr, amount)
-            await self._send_tx(approve_fn)
-
-        stake_fn = self._staking.functions.stake(amount)
-        tx_hash = await self._send_tx(stake_fn)
+        stake_fn = self._staking.functions.stake()
+        tx_hash = await self._send_tx(stake_fn, value=amount)
         logger.info("staked", amount=amount, tx=tx_hash)
         return tx_hash
 

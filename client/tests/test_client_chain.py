@@ -50,7 +50,6 @@ def _make_stub_contract(functions_dict: dict[str, Any]) -> MagicMock:
 def _build_wallet(
     *,
     staking_stake: int = 0,
-    flt_allowance: int = 0,
     pot_hash: bytes = b"\x00" * 32,
 ) -> ClientWallet:
     """Build a ClientWallet with all web3 calls stubbed out."""
@@ -61,7 +60,6 @@ def _build_wallet(
     receipt_mock = {"status": 1, "transactionHash": bytes.fromhex("ab" * 32)}
     w3_mock.eth.get_transaction_receipt.return_value = receipt_mock
 
-    flt_contract = _make_stub_contract({"allowance": flt_allowance})
     staking_contract = _make_stub_contract({"stakes": staking_stake})
     oracle_contract = _make_stub_contract({"potHashes": pot_hash})
 
@@ -71,7 +69,6 @@ def _build_wallet(
         patch(
             "onchain_fl_client.chain.client_wallet._load_addresses",
             return_value={
-                "FLT": "0x0000000000000000000000000000000000000001",
                 "StakingPool": "0x0000000000000000000000000000000000000002",
                 "VerificationOracle": "0x0000000000000000000000000000000000000003",
             },
@@ -90,7 +87,6 @@ def _build_wallet(
         import asyncio
 
         wallet._nonce_lock = asyncio.Lock()
-        wallet._flt = flt_contract
         wallet._staking = staking_contract
         wallet._oracle = oracle_contract
 
@@ -171,35 +167,34 @@ async def test_stake_skips_exact_match() -> None:
 
 @pytest.mark.asyncio
 async def test_stake_sends_tx_when_below_threshold() -> None:
-    wallet = _build_wallet(staking_stake=0, flt_allowance=0)
+    wallet = _build_wallet(staking_stake=0)
 
-    sent_hashes: list[str] = []
+    sent_values: list[int] = []
 
     async def fake_send_tx(fn: Any, value: int = 0) -> str:
-        sent_hashes.append("0x" + "ab" * 32)
+        sent_values.append(value)
         return "0x" + "ab" * 32
 
     wallet._send_tx = fake_send_tx  # type: ignore[method-assign]
     result = await wallet.stake(100)
-    # approve + stake = 2 calls
-    assert len(sent_hashes) == 2
+    assert sent_values == [100]
+    wallet._staking.functions.stake.assert_called_once_with()
     assert result.startswith("0x")
 
 
 @pytest.mark.asyncio
-async def test_stake_skips_approve_if_allowance_sufficient() -> None:
-    wallet = _build_wallet(staking_stake=0, flt_allowance=1000)
+async def test_stake_uses_payable_value() -> None:
+    wallet = _build_wallet(staking_stake=0)
 
-    calls: list[str] = []
+    calls: list[int] = []
 
     async def fake_send_tx(fn: Any, value: int = 0) -> str:
-        calls.append("tx")
+        calls.append(value)
         return "0x" + "ab" * 32
 
     wallet._send_tx = fake_send_tx  # type: ignore[method-assign]
     await wallet.stake(100)
-    # Only the stake tx, approve skipped
-    assert len(calls) == 1
+    assert calls == [100]
 
 
 @pytest.mark.asyncio
@@ -407,7 +402,7 @@ def test_reset_wallet_clears_singleton() -> None:
 @pytest.mark.integration
 @pytest.mark.slow
 def test_stake_and_commit_on_anvil() -> None:
-    """End-to-end: deploy contracts on local Anvil, stake FLT, commit PoT.
+    """End-to-end: deploy contracts on local Anvil, stake ETH, commit PoT.
 
     Requires ANVIL_URL env var pointing to a running Anvil instance with
     the Phase 2 contracts deployed via the shared fixture.

@@ -63,7 +63,7 @@ export default function DashboardPage() {
       <div className="grid gap-6 md:grid-cols-3">
         <ContributionsCard
           rounds={stats?.totalRounds ?? 0}
-          fltEarned={stats?.fltEarned ?? "0"}
+          ethEarned={stats?.ethEarned ?? "0"}
           rank={stats?.rank ?? 0}
           loading={loadingStats}
         />

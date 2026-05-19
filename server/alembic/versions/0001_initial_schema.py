@@ -23,10 +23,16 @@ depends_on: Union[str, Sequence[str], None] = None
 def upgrade() -> None:
     # Enum types
     round_status = postgresql.ENUM(
-        "pending", "active", "aggregating", "complete", "failed", name="round_status"
+        "pending",
+        "active",
+        "aggregating",
+        "complete",
+        "failed",
+        name="round_status",
+        create_type=False,
     )
     job_status = postgresql.ENUM(
-        "pending", "running", "success", "failed", name="job_status"
+        "pending", "running", "success", "failed", name="job_status", create_type=False
     )
     round_status.create(op.get_bind(), checkfirst=True)
     job_status.create(op.get_bind(), checkfirst=True)
@@ -39,9 +45,7 @@ def upgrade() -> None:
         sa.Column("round_number", sa.Integer(), nullable=False),
         sa.Column(
             "status",
-            sa.Enum(
-                "pending", "active", "aggregating", "complete", "failed", name="round_status"
-            ),
+            round_status,
             nullable=False,
         ),
         sa.Column(
@@ -94,7 +98,7 @@ def upgrade() -> None:
         ),
         sa.Column(
             "status",
-            sa.Enum("pending", "running", "success", "failed", name="job_status"),
+            job_status,
             nullable=False,
         ),
         sa.Column(

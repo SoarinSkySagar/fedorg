@@ -6,7 +6,7 @@ This document defines the target architecture for the on-chain federated learnin
 
 The system has five runtime layers:
 
-1. Hospital client daemon: trains locally, stakes FLT, commits PoT hashes, and submits model updates.
+1. Hospital client daemon: trains locally, stakes ETH, commits PoT hashes, and submits model updates.
 2. Aggregation server: runs Flower, verifies PoT submissions, aggregates updates, uploads artifacts to IPFS, and writes round summaries on-chain.
 3. Smart contracts: hold the protocol source of truth for models, rounds, stakes, PoT status, slashing, and rewards.
 4. Indexer: consumes contract events and materializes query-friendly state for dashboards and audits.
@@ -16,41 +16,22 @@ Base Sepolia is the only public chain target. Local Anvil is for deterministic d
 
 ## 2. Smart Contract Responsibilities
 
-### 2.1 `FLT`
+### 2.1 Native ETH accounting
 
-`FLT` is the ERC-20 used for staking and rewards.
+The protocol uses native ETH for stake deposits, slashing, and rewards. No project-specific staking, reward, or governance token is deployed.
 
 State owned:
 
-- ERC-20 balances, allowances, and total supply.
-- `MINTER_ROLE` assignments.
-
-Writers:
-
-- Participants transfer and approve FLT through standard ERC-20 functions.
-- `RewardDistributor` mints reward FLT.
-- Bootstrap tooling may mint or distribute initial FLT only during the controlled testnet bootstrap process.
+- Native ETH balances held by `StakingPool` and `RewardDistributor`.
+- Protocol role assignments on the four core contracts.
 
 Invariants:
 
-- After bootstrap handoff, `RewardDistributor` is the only production minter.
-- No test-only mint helper is used by integration tests that claim deployability.
-- Contract deployment starts with zero supply unless the bootstrap process is explicitly encoded and documented.
+- `StakingPool.stake()` is payable and records `msg.value`.
+- `RewardDistributor` must be funded with ETH before distributing rewards.
+- Slash pools are denominated in wei and scoped by `(modelId, roundId)`.
 
-### 2.2 `GVT`
-
-`GVT` is reserved for future governance.
-
-State owned:
-
-- ERC-20 balances, allowances, and total supply.
-- `MINTER_ROLE` assignments.
-
-Current invariant:
-
-- No Phase 2 runtime flow depends on `GVT`.
-
-### 2.3 `ModelRegistry`
+### 2.2 `ModelRegistry`
 
 `ModelRegistry` is the canonical registry for models and committed aggregation rounds.
 
@@ -81,15 +62,15 @@ Invariants:
 - The recovered signer equals the model's configured aggregator.
 - `block.chainid` is included in the signed payload.
 
-### 2.4 `StakingPool`
+### 2.3 `StakingPool`
 
-`StakingPool` holds FLT stake and slash accounting.
+`StakingPool` holds ETH stake and slash accounting.
 
 State owned:
 
 - `stakes[client]`: client stake balance.
 - `lockedUntilBlock[client]`: client-level withdrawal lock.
-- `slashPoolByRound[modelId][roundId]`: slashed FLT attributable to one model-round.
+- `slashPoolByRound[modelId][roundId]`: slashed ETH attributable to one model-round.
 - Protocol parameters such as `minStake`.
 
 Writers:
@@ -113,7 +94,7 @@ Invariants:
 - Slashing decreases `stakes[client]` and increases only the matching `(modelId, roundId)` slash pool.
 - Slash pool drains are one-time per `(modelId, roundId)`.
 
-### 2.5 `VerificationOracle`
+### 2.4 `VerificationOracle`
 
 `VerificationOracle` stores PoT commitments and verification decisions.
 
@@ -147,9 +128,9 @@ Invariants:
 - `commitPoT` locks stake immediately.
 - `reportInvalid` cannot slash the same participation twice.
 
-### 2.6 `RewardDistributor`
+### 2.5 `RewardDistributor`
 
-`RewardDistributor` computes and mints rewards for committed rounds.
+`RewardDistributor` computes and pays ETH rewards for committed rounds.
 
 State owned:
 
@@ -173,7 +154,7 @@ Invariants:
 - Only confirmed participants receive rewards.
 - Base reward plus matching slash pool is distributed among confirmed participants pro rata by dataset size.
 - Unverified, rejected, or zero-dataset-size participants do not receive rewards.
-- Reward events match the recipients and amounts actually minted.
+- Reward events match the recipients and amounts actually paid.
 
 ## 3. Off-Chain Component Responsibilities
 
@@ -270,7 +251,7 @@ One successful model round follows this sequence:
 
 1. Model owner registers the model.
 2. Model owner sets the model aggregator.
-3. Participants obtain bootstrap FLT if needed.
+3. Participants fund their accounts with ETH.
 4. Participants stake at least `minStake`.
 5. Server starts Flower round `roundId = currentRound + 1`.
 6. Client trains locally and records the PoT log.
@@ -290,7 +271,7 @@ No integration test should skip the deploy script, bootstrap funding path, serve
 
 | State | Owner | Writers | Readers |
 | --- | --- | --- | --- |
-| FLT balances | `FLT` | token holders, minters | clients, staking pool, frontend |
+| ETH balances | native chain currency | clients, staking pool, reward distributor | clients, frontend |
 | Model metadata | `ModelRegistry` | model owner | server, indexer, frontend |
 | Round CID and participants | `ModelRegistry` | model aggregator | reward distributor, indexer, frontend |
 | Stake balance | `StakingPool` | clients, oracle slashing | oracle, clients, frontend |
@@ -316,7 +297,7 @@ These invariants must hold across packages:
 - Rejected participation is terminal and slashable once.
 - Confirmed participation is terminal and reward-eligible once.
 - Slash redistribution never crosses model or round boundaries.
-- `RewardDistributor.distribute` cannot mint more than `roundReward + slashPoolByRound[modelId][roundId]` for a round.
+- `RewardDistributor.distribute` cannot pay more than `roundReward + slashPoolByRound[modelId][roundId]` for a round.
 - The server and contract compute the same round-commit digest.
 - The deploy script grants every required role to usable non-zero accounts or contracts.
 - Tests never rely on real network services unless explicitly marked as integration and gated by environment variables.
@@ -327,8 +308,8 @@ The deploy script must:
 
 - Read `DEPLOYER_PRIVATE_KEY`.
 - Read a non-zero `AGGREGATOR_ADDRESS`.
-- Deploy `FLT`, `GVT`, `ModelRegistry`, `StakingPool`, `VerificationOracle`, and `RewardDistributor`.
-- Grant `FLT.MINTER_ROLE` to `RewardDistributor`.
+- Deploy `ModelRegistry`, `StakingPool`, `VerificationOracle`, and `RewardDistributor`.
+- Seed `RewardDistributor` with ETH for rewards.
 - Grant `StakingPool.ORACLE_ROLE` to `VerificationOracle`.
 - Grant `StakingPool.SLASH_DRAIN_ROLE` to `RewardDistributor`.
 - Grant `VerificationOracle.AGGREGATOR_ROLE` to `AGGREGATOR_ADDRESS`.
@@ -342,8 +323,8 @@ The deploy script must not grant operational roles to `address(0)`.
 The deployability test must exercise the real integration path:
 
 1. Run the actual deployment script against local Anvil.
-2. Bootstrap FLT through the documented bootstrap path.
-3. Stake real FLT from client accounts.
+2. Fund participating accounts with ETH.
+3. Stake real ETH from client accounts.
 4. Generate PoT hashes with the client canonical JSON path.
 5. Submit PoT commitments on-chain.
 6. Verify PoT with the server verifier.

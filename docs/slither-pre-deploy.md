@@ -77,8 +77,6 @@ Detector: pragma
 		-^0.8.24 (src/RewardDistributor.sol#2)
 		-^0.8.24 (src/StakingPool.sol#2)
 		-^0.8.24 (src/VerificationOracle.sol#2)
-		-^0.8.24 (src/tokens/FLT.sol#2)
-		-^0.8.24 (src/tokens/GVT.sol#2)
 Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#different-pragma-directives-are-used
 INFO:Detectors:
 Detector: solc-version

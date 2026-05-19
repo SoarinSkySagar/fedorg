@@ -1,15 +1,12 @@
 import { createConfig, http } from "wagmi";
 import { baseSepolia } from "wagmi/chains";
-import { coinbaseWallet } from "wagmi/connectors";
+import { injected, metaMask } from "wagmi/connectors";
 
 export const wagmiConfig = createConfig({
   chains: [baseSepolia],
   connectors: [
-    coinbaseWallet({
-      appName: "Onchain FL",
-      appLogoUrl: "https://onchain-fl.vercel.app/logo.png",
-      preference: "smartWalletOnly",
-    }),
+    metaMask(),
+    injected(),
   ],
   transports: {
     [baseSepolia.id]: http(

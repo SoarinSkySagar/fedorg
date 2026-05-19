@@ -8,14 +8,12 @@ import {ModelRegistry} from "../../src/ModelRegistry.sol";
 import {RewardDistributor} from "../../src/RewardDistributor.sol";
 import {StakingPool} from "../../src/StakingPool.sol";
 import {VerificationOracle} from "../../src/VerificationOracle.sol";
-import {FLT} from "../../src/tokens/FLT.sol";
-import {GVT} from "../../src/tokens/GVT.sol";
 
 contract DeployScriptHappyPathTest is Test {
     uint256 private constant DEPLOYER_KEY = 0xD3D10E;
     uint256 private constant AGGREGATOR_KEY = 0xA66E6A70;
     uint256 private constant DEPLOY_CHAIN_ID = 4_242_424_242;
-    uint256 private constant BOOTSTRAP_AMOUNT = 1000 ether;
+    uint256 private constant REWARD_SEED_AMOUNT = 1_000 ether;
 
     address private deployer;
     address private aggregator;
@@ -34,39 +32,30 @@ contract DeployScriptHappyPathTest is Test {
         }
 
         vm.chainId(DEPLOY_CHAIN_ID);
+        vm.deal(deployer, REWARD_SEED_AMOUNT);
         vm.setEnv("DEPLOYER_PRIVATE_KEY", vm.toString(DEPLOYER_KEY));
         vm.setEnv("AGGREGATOR_ADDRESS", vm.toString(aggregator));
-        vm.setEnv(
-            "BOOTSTRAP_RECIPIENTS",
-            string.concat(vm.toString(alice), ",", vm.toString(bob), ",", vm.toString(carol), ",", vm.toString(dave))
-        );
-        vm.setEnv("BOOTSTRAP_AMOUNT", vm.toString(BOOTSTRAP_AMOUNT));
+        vm.setEnv("REWARD_SEED_AMOUNT", vm.toString(REWARD_SEED_AMOUNT));
 
         new Deploy().run();
 
         string memory deployment = vm.readFile(deploymentPath);
-        FLT flt = FLT(vm.parseJsonAddress(deployment, ".FLT"));
-        GVT gvt = GVT(vm.parseJsonAddress(deployment, ".GVT"));
         ModelRegistry modelRegistry = ModelRegistry(vm.parseJsonAddress(deployment, ".ModelRegistry"));
         StakingPool stakingPool = StakingPool(vm.parseJsonAddress(deployment, ".StakingPool"));
         VerificationOracle verificationOracle =
             VerificationOracle(vm.parseJsonAddress(deployment, ".VerificationOracle"));
         RewardDistributor rewardDistributor =
             RewardDistributor(payable(vm.parseJsonAddress(deployment, ".RewardDistributor")));
-        vm.deal(address(rewardDistributor), 1_000 ether);
 
-        assertTrue(flt.hasRole(flt.MINTER_ROLE(), address(rewardDistributor)));
-        assertFalse(flt.hasRole(flt.MINTER_ROLE(), deployer));
         assertTrue(verificationOracle.hasRole(verificationOracle.AGGREGATOR_ROLE(), aggregator));
         assertTrue(stakingPool.hasRole(stakingPool.ORACLE_ROLE(), address(verificationOracle)));
         assertTrue(stakingPool.hasRole(stakingPool.SLASH_DRAIN_ROLE(), address(rewardDistributor)));
-        assertEq(gvt.totalSupply(), 0);
         assertEq(modelRegistry.nextModelId(), 0);
+        assertEq(address(rewardDistributor).balance, REWARD_SEED_AMOUNT);
 
         address[] memory participants = _participants();
         uint256[] memory sizes = _sizes();
         for (uint256 i = 0; i < participants.length; i++) {
-            assertEq(flt.balanceOf(participants[i]), BOOTSTRAP_AMOUNT);
             vm.deal(participants[i], 100 ether);
             vm.prank(participants[i]);
             stakingPool.stake{value: 100 ether}();

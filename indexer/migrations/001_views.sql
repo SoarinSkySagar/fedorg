@@ -24,18 +24,18 @@ LEFT JOIN "Participation" p ON r.id = p.round_id
 GROUP BY r.id, r.model_id, r.round_number, r.timestamp, r.gas_used;
 
 -- ── client_leaderboard ────────────────────────────────────────────────────
--- Per-client lifetime stats: rounds participated, FLT earned, slash count.
+-- Per-client lifetime stats: rounds participated, ETH earned, slash count.
 CREATE OR REPLACE VIEW client_leaderboard AS
 SELECT
   p.client,
   COUNT(DISTINCT p.round_id)                        AS rounds_participated,
-  COALESCE(SUM(rw.amount), 0)                       AS total_rewards,
+  COALESCE(SUM(rw.amount_wei), 0)                   AS total_rewards_wei,
   COUNT(p.client) FILTER (WHERE p.slashed = TRUE)   AS slash_count,
   COUNT(p.client) FILTER (WHERE p.verified = TRUE)  AS verified_count
 FROM "Participation" p
 LEFT JOIN "Reward" rw ON p.round_id = rw.round_id AND p.client = rw.client
 GROUP BY p.client
-ORDER BY total_rewards DESC;
+ORDER BY total_rewards_wei DESC;
 
 -- ── model_progress ────────────────────────────────────────────────────────
 -- Per-model time series: one row per round ordered by round number.

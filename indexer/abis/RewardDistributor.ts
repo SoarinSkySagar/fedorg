@@ -3,11 +3,6 @@ export const RewardDistributorAbi = [
     "type": "constructor",
     "inputs": [
       {
-        "name": "flt_",
-        "type": "address",
-        "internalType": "contract FLT"
-      },
-      {
         "name": "modelRegistry_",
         "type": "address",
         "internalType": "contract ModelRegistry"
@@ -24,6 +19,10 @@ export const RewardDistributorAbi = [
       }
     ],
     "stateMutability": "nonpayable"
+  },
+  {
+    "type": "receive",
+    "stateMutability": "payable"
   },
   {
     "type": "function",
@@ -76,19 +75,6 @@ export const RewardDistributorAbi = [
         "name": "status",
         "type": "bool",
         "internalType": "bool"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "flt",
-    "inputs": [],
-    "outputs": [
-      {
-        "name": "",
-        "type": "address",
-        "internalType": "contract FLT"
       }
     ],
     "stateMutability": "view"
@@ -431,6 +417,38 @@ export const RewardDistributorAbi = [
       },
       {
         "name": "roundId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "InsufficientRewardBalance",
+    "inputs": [
+      {
+        "name": "have",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "want",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "NativeTransferFailed",
+    "inputs": [
+      {
+        "name": "to",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "amount",
         "type": "uint256",
         "internalType": "uint256"
       }

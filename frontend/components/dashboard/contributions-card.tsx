@@ -8,14 +8,14 @@ import { Skeleton } from "@/components/ui/skeleton"
 
 interface ContributionsCardProps {
   rounds: number
-  fltEarned: string
+  ethEarned: string
   rank: number
   loading?: boolean
 }
 
 export function ContributionsCard({
   rounds,
-  fltEarned,
+  ethEarned,
   rank,
   loading,
 }: ContributionsCardProps) {
@@ -46,8 +46,8 @@ export function ContributionsCard({
           <p className="text-sm text-muted-foreground">Rounds completed</p>
         </div>
         <div>
-          <p className="text-3xl font-bold tabular-nums">{fltEarned}</p>
-          <p className="text-sm text-muted-foreground">FLT earned</p>
+          <p className="text-3xl font-bold tabular-nums">{ethEarned} ETH</p>
+          <p className="text-sm text-muted-foreground">Rewards earned</p>
         </div>
         {rank > 0 && (
           <div>

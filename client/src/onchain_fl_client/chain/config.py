@@ -40,7 +40,7 @@ class ClientSettings(BaseSettings):
     # Minimum stake threshold before daemon refuses to start
     min_stake_wei: int = Field(
         default=100 * 10**18,
-        description="Minimum FLT stake in wei",
+        description="Minimum ETH stake in wei",
     )
 
     # SQLite persistence for daemon state

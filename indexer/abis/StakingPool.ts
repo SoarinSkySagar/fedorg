@@ -1,13 +1,7 @@
 export const StakingPoolAbi = [
   {
     "type": "constructor",
-    "inputs": [
-      {
-        "name": "flt_",
-        "type": "address",
-        "internalType": "contract IERC20"
-      }
-    ],
+    "inputs": [],
     "stateMutability": "nonpayable"
   },
   {
@@ -72,7 +66,12 @@ export const StakingPoolAbi = [
     "name": "drainSlashPoolForRound",
     "inputs": [
       {
-        "name": "round",
+        "name": "modelId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "roundId",
         "type": "uint256",
         "internalType": "uint256"
       },
@@ -90,19 +89,6 @@ export const StakingPoolAbi = [
       }
     ],
     "stateMutability": "nonpayable"
-  },
-  {
-    "type": "function",
-    "name": "flt",
-    "inputs": [],
-    "outputs": [
-      {
-        "name": "",
-        "type": "address",
-        "internalType": "contract IERC20"
-      }
-    ],
-    "stateMutability": "view"
   },
   {
     "type": "function",
@@ -279,7 +265,12 @@ export const StakingPoolAbi = [
         "internalType": "uint256"
       },
       {
-        "name": "round",
+        "name": "modelId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "roundId",
         "type": "uint256",
         "internalType": "uint256"
       }
@@ -305,7 +296,12 @@ export const StakingPoolAbi = [
     "name": "slashPoolByRound",
     "inputs": [
       {
-        "name": "round",
+        "name": "modelId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "roundId",
         "type": "uint256",
         "internalType": "uint256"
       }
@@ -322,15 +318,9 @@ export const StakingPoolAbi = [
   {
     "type": "function",
     "name": "stake",
-    "inputs": [
-      {
-        "name": "amount",
-        "type": "uint256",
-        "internalType": "uint256"
-      }
-    ],
+    "inputs": [],
     "outputs": [],
-    "stateMutability": "nonpayable"
+    "stateMutability": "payable"
   },
   {
     "type": "function",
@@ -520,6 +510,18 @@ export const StakingPoolAbi = [
     "name": "Slashed",
     "inputs": [
       {
+        "name": "modelId",
+        "type": "uint256",
+        "indexed": true,
+        "internalType": "uint256"
+      },
+      {
+        "name": "roundId",
+        "type": "uint256",
+        "indexed": true,
+        "internalType": "uint256"
+      },
+      {
         "name": "client",
         "type": "address",
         "indexed": true,
@@ -529,12 +531,6 @@ export const StakingPoolAbi = [
         "name": "amount",
         "type": "uint256",
         "indexed": false,
-        "internalType": "uint256"
-      },
-      {
-        "name": "round",
-        "type": "uint256",
-        "indexed": true,
         "internalType": "uint256"
       }
     ],
@@ -601,28 +597,6 @@ export const StakingPoolAbi = [
   },
   {
     "type": "error",
-    "name": "AddressEmptyCode",
-    "inputs": [
-      {
-        "name": "target",
-        "type": "address",
-        "internalType": "address"
-      }
-    ]
-  },
-  {
-    "type": "error",
-    "name": "AddressInsufficientBalance",
-    "inputs": [
-      {
-        "name": "account",
-        "type": "address",
-        "internalType": "address"
-      }
-    ]
-  },
-  {
-    "type": "error",
     "name": "BelowMinimumStake",
     "inputs": [
       {
@@ -636,11 +610,6 @@ export const StakingPoolAbi = [
         "internalType": "uint256"
       }
     ]
-  },
-  {
-    "type": "error",
-    "name": "FailedInnerCall",
-    "inputs": []
   },
   {
     "type": "error",
@@ -665,19 +634,24 @@ export const StakingPoolAbi = [
   },
   {
     "type": "error",
-    "name": "ReentrancyGuardReentrantCall",
-    "inputs": []
+    "name": "NativeTransferFailed",
+    "inputs": [
+      {
+        "name": "to",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "amount",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ]
   },
   {
     "type": "error",
-    "name": "SafeERC20FailedOperation",
-    "inputs": [
-      {
-        "name": "token",
-        "type": "address",
-        "internalType": "address"
-      }
-    ]
+    "name": "ReentrancyGuardReentrantCall",
+    "inputs": []
   },
   {
     "type": "error",

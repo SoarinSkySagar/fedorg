@@ -43,10 +43,10 @@ export const Participation = onchainTable(
 export const Stake = onchainTable("Stake", (p) => ({
   id: p.hex().primaryKey(),             // client address
   client: p.hex().notNull(),
-  currentAmount: p.bigint().notNull(),
-  lifetimeStaked: p.bigint().notNull(),
-  lifetimeWithdrawn: p.bigint().notNull(),
-  lifetimeSlashed: p.bigint().notNull(),
+  currentStakeWei: p.bigint().notNull(),
+  lifetimeStakedWei: p.bigint().notNull(),
+  lifetimeWithdrawnWei: p.bigint().notNull(),
+  lifetimeSlashedWei: p.bigint().notNull(),
 }));
 
 export const Reward = onchainTable(
@@ -54,7 +54,7 @@ export const Reward = onchainTable(
   (p) => ({
     roundId: p.text().notNull(),         // references Round.id
     client: p.hex().notNull(),           // address
-    amount: p.bigint().notNull(),
+    amountWei: p.bigint().notNull(),
     distributedAt: p.bigint().notNull(), // block.timestamp (unix seconds)
     txHash: p.hex().notNull(),
   }),
@@ -65,9 +65,10 @@ export const Reward = onchainTable(
 
 export const Slash = onchainTable("Slash", (p) => ({
   id: p.hex().primaryKey(),             // transaction.hash
+  modelId: p.bigint().notNull(),
+  roundId: p.bigint().notNull(),
   client: p.hex().notNull(),
-  amount: p.bigint().notNull(),
-  round: p.bigint().notNull(),          // raw round param from VerificationOracle
+  amountWei: p.bigint().notNull(),
   reason: p.text().notNull(),
   txHash: p.hex().notNull(),
   timestamp: p.bigint().notNull(),

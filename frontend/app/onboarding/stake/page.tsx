@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { useAccount, useWriteContract, useConfig } from "wagmi"
 import { waitForTransactionReceipt } from "wagmi/actions"
@@ -9,6 +9,7 @@ import { CheckCircle2, Loader2, AlertCircle } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { CONTRACTS } from "@/lib/contracts"
+import { formatUsdFromEth } from "@/lib/currency"
 
 type Step = {
   label: string
@@ -16,14 +17,24 @@ type Step = {
 }
 
 const INITIAL_STEPS: Step[] = [
-  { label: "Preparing your deposit…", status: "pending" },
-  { label: "Authorising the staking contract…", status: "pending" },
+  { label: "Confirming your ETH deposit…", status: "pending" },
   { label: "Finalising your deposit…", status: "pending" },
 ]
 
+const STAKE_AMOUNT_ETH = "100"
+const stakeAmount = parseEther(STAKE_AMOUNT_ETH)
+const stakeUsd = formatUsdFromEth(STAKE_AMOUNT_ETH)
+
 export default function StakePage() {
   const router = useRouter()
-  const { address } = useAccount()
+  const { address, isConnected } = useAccount()
+
+  // Redirect to connect step if wallet not signed in
+  useEffect(() => {
+    if (!isConnected) {
+      router.replace("/onboarding/connect?next=/onboarding/stake")
+    }
+  }, [isConnected, router])
   const { writeContractAsync } = useWriteContract()
   const config = useConfig()
 
@@ -40,7 +51,7 @@ export default function StakePage() {
 
   async function handleDeposit() {
     if (!address) {
-      setError("No account found. Please sign in and try again.")
+      router.replace("/onboarding/connect?next=/onboarding/stake")
       return
     }
 
@@ -49,38 +60,16 @@ export default function StakePage() {
     setSteps(INITIAL_STEPS.map((s) => ({ ...s, status: "pending" })))
 
     try {
-      // Step 1: mint FLT
       setStepStatus(0, "loading")
-      const mintHash = await writeContractAsync({
-        address: CONTRACTS.flt.address,
-        abi: CONTRACTS.flt.abi,
-        functionName: "mint",
-        args: [address, parseEther("100")],
-      })
-      await waitForTransactionReceipt(config, { hash: mintHash })
-      setStepStatus(0, "done")
-
-      // Step 2: approve staking pool
-      setStepStatus(1, "loading")
-      const approveHash = await writeContractAsync({
-        address: CONTRACTS.flt.address,
-        abi: CONTRACTS.flt.abi,
-        functionName: "approve",
-        args: [CONTRACTS.stakingPool.address, parseEther("100")],
-      })
-      await waitForTransactionReceipt(config, { hash: approveHash })
-      setStepStatus(1, "done")
-
-      // Step 3: stake
-      setStepStatus(2, "loading")
       const stakeHash = await writeContractAsync({
         address: CONTRACTS.stakingPool.address,
         abi: CONTRACTS.stakingPool.abi,
         functionName: "stake",
-        args: [parseEther("100")],
+        value: stakeAmount,
       })
       await waitForTransactionReceipt(config, { hash: stakeHash })
-      setStepStatus(2, "done")
+      setStepStatus(0, "done")
+      setStepStatus(1, "done")
 
       setDone(true)
       setTimeout(() => router.push("/dashboard"), 2000)
@@ -115,7 +104,7 @@ export default function StakePage() {
         <CardTitle>Make your stake deposit</CardTitle>
         <CardDescription>
           To join training rounds and earn rewards, you need to make a stake
-          deposit of 100 FLT. This deposit is held in a smart contract and
+          deposit of {STAKE_AMOUNT_ETH} ETH ({stakeUsd}). This deposit is held in a smart contract and
           returned to you when you leave the network — unless your submissions
           are found to be dishonest, in which case a small portion is forfeited.
           Think of it as a security bond that proves you&apos;re a serious
@@ -162,7 +151,7 @@ export default function StakePage() {
           <div className="flex items-center gap-2 rounded-lg bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-800 p-4 text-sm text-green-800 dark:text-green-200">
             <CheckCircle2 className="size-5 shrink-0" />
             <span>
-              You&apos;re all set. You now have a 100 FLT deposit. Redirecting
+              You&apos;re all set. You now have a {STAKE_AMOUNT_ETH} ETH deposit. Redirecting
               to your dashboard…
             </span>
           </div>

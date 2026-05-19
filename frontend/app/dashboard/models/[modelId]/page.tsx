@@ -297,7 +297,7 @@ export default function ModelDetailPage({
                 <TableRow>
                   <TableHead>Account</TableHead>
                   <TableHead>Rounds</TableHead>
-                  <TableHead>FLT earned</TableHead>
+                  <TableHead>ETH earned</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -315,7 +315,7 @@ export default function ModelDetailPage({
                         )}
                     </TableCell>
                     <TableCell>{p.roundsParticipated}</TableCell>
-                    <TableCell>{p.fltEarned} FLT</TableCell>
+                    <TableCell>{p.ethEarned} ETH</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

@@ -4,13 +4,13 @@ This document records the live end-to-end demonstration run on Base Sepolia.
 
 ## Infrastructure
 
-| Role | Host | Wallet address | FLT staked |
+| Role | Host | Account address | ETH staked |
 |---|---|---|---|
 | Aggregator | Railway (aggregator.onchain-fl.app) | `0x…` | N/A |
-| Hospital 1 | DigitalOcean droplet NYC1 | `0x…` | 100 FLT |
-| Hospital 2 | DigitalOcean droplet NYC1 | `0x…` | 100 FLT |
-| Hospital 3 | DigitalOcean droplet SFO3 | `0x…` | 100 FLT |
-| Hospital 4 | DigitalOcean droplet SFO3 | `0x…` | 100 FLT |
+| Hospital 1 | DigitalOcean droplet NYC1 | `0x…` | 100 ETH |
+| Hospital 2 | DigitalOcean droplet NYC1 | `0x…` | 100 ETH |
+| Hospital 3 | DigitalOcean droplet SFO3 | `0x…` | 100 ETH |
+| Hospital 4 | DigitalOcean droplet SFO3 | `0x…` | 100 ETH |
 
 ## Contract addresses (Base Sepolia, chainId 84532)
 
@@ -20,7 +20,6 @@ See `contracts/deployments/84532.json`.
 
 | Event | Tx hash | Block |
 |---|---|---|
-| FLT deploy | `0x…` | |
 | ModelRegistry deploy | `0x…` | |
 | Hospital 1 stake | `0x…` | |
 | Hospital 2 stake | `0x…` | |
@@ -38,7 +37,7 @@ See `contracts/deployments/84532.json`.
 - Final global model accuracy: **TBD %**
 - Baseline (single-hospital): TBD %
 - Improvement over baseline: TBD %
-- Total FLT minted as rewards: TBD
+- Total ETH distributed as rewards: TBD
 
 ## Gas costs
 
@@ -58,7 +57,7 @@ Target: < $20 total in testnet equivalent.
 Round TBD: Hospital TBD submitted incorrect PoT (lazy client simulation).
 - PoT hash mismatch detected by aggregator
 - `VerificationOracle.reportInvalid()` called
-- 100 FLT slashed from Hospital TBD
+- 100 ETH slashed from Hospital TBD
 - Tx: `0x…`
 
 ## Screenshots
@@ -89,7 +88,7 @@ pnpm install && make setup-python
 # 4. Deploy contracts (human step — requires DEPLOYER_PRIVATE_KEY)
 make deploy-base-sepolia
 
-# 5. Fund hospitals with FLT via Bootstrap recipients in Deploy.s.sol
+# 5. Fund hospitals with testnet ETH and make stake deposits
 # 6. Start 4 client daemons (one per hospital VM)
 python -m onchain_fl_client.daemon \
   --server-addr aggregator.onchain-fl.app:8080 \
