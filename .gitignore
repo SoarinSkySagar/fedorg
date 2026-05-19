@@ -33,3 +33,4 @@ ponder.db
 
 # Logs
 *.log
+.vercel

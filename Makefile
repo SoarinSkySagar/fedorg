@@ -97,7 +97,24 @@ setup-env: ## Copy .env.example → .env (idempotent; never overwrites existing 
 
 .PHONY: dev services-up services-down services-restart services-logs
 .PHONY: dev-frontend dev-server dev-indexer dev-client
-.PHONY: dev-services-start dev-services-stop
+.PHONY: dev-services-start dev-services-stop start
+
+start: ## Start frontend + server + indexer together (foreground; Ctrl-C stops all three)
+	@test -f server/.venv/bin/activate \
+	  || { echo "ERROR: server/.venv not found. Run 'make setup-python' first."; exit 1; }
+	@echo ""
+	@echo "  Starting  frontend  → http://localhost:3000"
+	@echo "  Starting  server    → http://localhost:8000"
+	@echo "  Starting  indexer   → http://localhost:42069/graphql"
+	@echo ""
+	@echo "  Press Ctrl-C to stop all three."
+	@echo ""
+	@trap 'kill 0' EXIT INT TERM; \
+	  (cd frontend && $(PNPM) dev 2>&1 | sed 's/^/[frontend] /') & \
+	  (cd indexer  && $(PNPM) dev 2>&1 | sed 's/^/[indexer]  /') & \
+	  (. server/.venv/bin/activate && cd server && \
+	    uvicorn src.main:app --host 0.0.0.0 --port 8000 --reload 2>&1 | sed 's/^/[server]   /') & \
+	  wait
 
 dev: services-up deploy-local dev-services-start ## Bring up the full local stack (services + contracts + all dev processes)
 	@echo ""
