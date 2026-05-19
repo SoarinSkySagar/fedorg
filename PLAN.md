@@ -92,21 +92,18 @@ Bootstrap the monorepo, set up the toolchains, and establish the conventions eve
 
 ## Phase 2 — Smart contracts (core protocol)
 
-Implement the four core contracts and the two ERC-20s. This is the on-chain trust layer; nothing else can be built until it's solid.
+Implement the four core contracts using native ETH for staking, slashing, and rewards. This is the on-chain trust layer; nothing else can be built until it's solid.
 
 Design reference: `docs/architecture.md` §3, `docs/pot-protocol.md`.
 
-### P2.1 — `FLT.sol` and `GVT.sol`
+### P2.1 — Native ETH protocol decision
 
-- [x] Both inherit `ERC20`, `ERC20Burnable`, `AccessControl` from OpenZeppelin v5
-- [x] `FLT` has 18 decimals, symbol `FLT`, name `"Federated Learning Token"`
-- [x] `GVT` has 18 decimals, symbol `GVT`, name `"Governance Token"`
-- [x] `MINTER_ROLE` granted only to `RewardDistributor` after deployment (deferred to P2.5)
-- [x] Initial supply: 0 — all FLT minted by the reward distributor as rounds complete
-- [x] Unit tests: minting, burning, role enforcement, transfers, allowances
-- [x] Fuzz tests for arithmetic edge cases
+- [x] Protocol staking and rewards use native ETH on Base Sepolia
+- [x] No project-specific ERC-20 token contracts are deployed for staking, rewards, or governance
+- [x] Access control stays on the four core protocol contracts using OpenZeppelin `AccessControl`
+- [x] Unit tests cover the ETH-denominated accounting paths introduced in P2.3 and P2.5
 
-**Acceptance**: `forge test --match-contract FLTTest -vvv` passes; coverage on FLT.sol ≥ 95%. Same for GVT.
+**Acceptance**: The contracts package contains only the four core protocol contracts, and all staking/reward tests use payable ETH flows.
 
 ### P2.2 — `ModelRegistry.sol`
 
@@ -124,12 +121,12 @@ Design reference: `docs/architecture.md` §3, `docs/pot-protocol.md`.
 ### P2.3 — `StakingPool.sol`
 
 - [x] Storage: `mapping(address => uint256) public stakes`, `mapping(address => uint256) public lockedUntilBlock`
-- [x] `uint256 public minStake = 100 ether` (in FLT, settable by admin via AccessControl)
-- [x] `stake(uint256 amount)` — `nonReentrant`, transfers FLT from caller, increases `stakes[caller]`
-- [x] `withdraw(uint256 amount)` — `nonReentrant`, requires `block.number > lockedUntilBlock[caller]`, transfers FLT out
+- [x] `uint256 public minStake = 100 ether` (native ETH, settable by admin via AccessControl)
+- [x] `stake()` — `payable`, `nonReentrant`, requires `msg.value >= minStake`, increases `stakes[caller]`
+- [x] `withdraw(uint256 amount)` — `nonReentrant`, requires `block.number > lockedUntilBlock[caller]`, transfers ETH out
 - [x] `slash(address client, uint256 amount, uint256 round)` — only callable by `ORACLE_ROLE`, decreases stake, emits `Slashed(client, amount, round)`
 - [x] `lockUntil(address client, uint256 blockNumber)` — only `ORACLE_ROLE`, sets lockout for an active round
-- [x] Slashed FLT goes to a `slashPool` mapping that `RewardDistributor` later pulls from
+- [x] Slashed ETH goes to a model-scoped slash pool that `RewardDistributor` later redistributes
 - [x] Unit + fuzz tests covering: stake then immediate withdraw (must succeed when unlocked), stake then locked then attempted withdraw (must revert), slash by non-oracle (revert), slash beyond stake (revert)
 
 **Acceptance**: `forge test --match-contract StakingPoolTest -vvv` passes; coverage ≥ 95%; ≥ 3 fuzz tests.
@@ -149,13 +146,13 @@ Design reference: `docs/architecture.md` §3, `docs/pot-protocol.md`.
 ### P2.5 — `RewardDistributor.sol`
 
 - [x] Storage: `mapping(uint256 => mapping(uint256 => bool)) public distributed` — modelId → roundId → already distributed flag
-- [x] `uint256 public roundReward = 100 ether` (in FLT, settable by admin)
+- [x] `uint256 public roundReward = 100 ether` (native ETH, settable by admin)
 - [x] `distribute(uint256 modelId, uint256 roundId)` — `nonReentrant`:
   1. Reads round data from `ModelRegistry.rounds(modelId, roundId)`
   2. Filters participants by `VerificationOracle.verified[roundId][client]`
   3. Computes pro-rata share = `roundReward * datasetSize / totalDatasetSize`
   4. Adds slashed-stake redistribution from `StakingPool.slashPool`
-  5. Mints FLT to each verified client (requires `MINTER_ROLE` on FLT)
+  5. Pays ETH to each verified client from the distributor balance
   6. Sets `distributed[modelId][roundId] = true`
   7. Emits `RewardDistributed(modelId, roundId, recipients, amounts)`
 - [x] Double-distribution check (revert if `distributed[modelId][roundId]` is true)
@@ -165,8 +162,9 @@ Design reference: `docs/architecture.md` §3, `docs/pot-protocol.md`.
 
 ### P2.6 — Deployment script `script/Deploy.s.sol`
 
-- [x] Foundry script that deploys all six contracts in correct order: FLT, GVT, StakingPool (takes FLT addr), VerificationOracle (takes StakingPool addr), RewardDistributor (takes FLT, ModelRegistry, VerificationOracle, StakingPool addrs), ModelRegistry
-- [x] After deployment: grant `MINTER_ROLE` on FLT to RewardDistributor; grant `ORACLE_ROLE` on StakingPool to VerificationOracle; grant `AGGREGATOR_ROLE` on VerificationOracle to a configurable address
+- [x] Foundry script that deploys all four core contracts in correct order: StakingPool, VerificationOracle, RewardDistributor, ModelRegistry
+- [x] After deployment: grant `ORACLE_ROLE` on StakingPool to VerificationOracle; grant `AGGREGATOR_ROLE` on VerificationOracle to a configurable address
+- [x] Seed `RewardDistributor` with ETH for local/demo rewards
 - [x] Write deployed addresses to `deployments/<chainId>.json`
 - [x] Verify on Basescan (when deploying to Base Sepolia) via `forge verify-contract`
 - [x] Local-anvil version of the script that uses the default Anvil private key
@@ -177,8 +175,8 @@ Design reference: `docs/architecture.md` §3, `docs/pot-protocol.md`.
 
 - [x] `test/integration/HappyPathTest.t.sol`:
   1. Deploy full stack
-  2. Mint FLT to 4 client addresses (via a test-only mint helper)
-  3. Each client stakes 100 FLT
+  2. Fund 4 client addresses with ETH
+  3. Each client stakes 100 ETH
   4. Model owner calls `registerModel`
   5. Each client calls `VerificationOracle.commitPoT(round=1, hash=<some hash>)`
   6. Aggregator calls `VerificationOracle.confirmValid(1, client_k)` for all 4
@@ -189,7 +187,7 @@ Design reference: `docs/architecture.md` §3, `docs/pot-protocol.md`.
 
 **Acceptance**: `forge test --match-contract HappyPathTest -vvv` passes.
 
-**Phase 2 Definition of Done** ✅: All six contracts implemented with ≥ 95% line coverage and ≥ 3 fuzz tests each. Deployment script works against local Anvil and against Base Sepolia. Integration happy-path test passes. ABIs are exported to `shared/abis/`.
+**Phase 2 Definition of Done** ✅: All four core contracts implemented with ≥ 95% line coverage and ≥ 3 fuzz tests each. Deployment script works against local Anvil and against Base Sepolia. Integration happy-path test passes. ABIs are exported to `shared/abis/`.
 
 ---
 
@@ -378,7 +376,7 @@ Design reference: `docs/architecture.md` §6.
 ### P5.3 — Derived metrics and views
 
 - [x] SQL view: `round_summaries` — round-level aggregates (total gas, participant count, slashed count, verified count)
-- [x] SQL view: `client_leaderboard` — per-client lifetime stats (rounds participated, FLT earned, slash count)
+- [x] SQL view: `client_leaderboard` — per-client lifetime stats (rounds participated, ETH earned, slash count)
 - [x] SQL view: `model_progress` — per-model time series of round data; `accuracy` column is `NULL` pending an IPFS-metadata fetch job
 
 Views live in `indexer/migrations/001_views.sql` and are applied manually after Ponder creates the base schema: `psql $DATABASE_URL -f indexer/migrations/001_views.sql`.
@@ -418,7 +416,7 @@ Design reference: `docs/architecture.md` §7, mockups in `docs/mockups/`.
 
 - [x] `/onboarding/role`: ask "Are you a hospital, a model owner, or just looking around?" — three large cards
 - [x] If hospital: `/onboarding/hospital-profile` — collect institution name, country, primary data modality (image / tabular / mixed), then mint a profile NFT on-chain (deferred to P7) or just save to localStorage for now
-- [x] If hospital: `/onboarding/stake` — explains staking in plain language ("Lock 100 FLT as a deposit to participate; you'll get it back plus rewards if you train honestly"), then triggers the `StakingPool.stake` transaction
+- [x] If hospital: `/onboarding/stake` — explains staking in plain language ("Lock a refundable ETH deposit to participate; you'll get it back plus rewards if you train honestly"), then triggers the payable `StakingPool.stake` transaction
 - [x] If model owner: `/onboarding/model` — wizard to register a new model (name, architecture, evaluation metric)
 - [x] All transactions show inline progress with explorer links; gas sponsorship via Coinbase Smart Wallet means no "approve gas" popup
 
@@ -429,9 +427,9 @@ Design reference: `docs/architecture.md` §7, mockups in `docs/mockups/`.
 - [x] `/dashboard` — main view for hospital users
 - [x] Top: large status card — "You're participating in {N} active models. Next round starts in {X} minutes." with a real-time countdown
 - [x] Middle: 3-column grid:
-  - Card 1: "Your contributions" — total rounds participated, FLT earned, current rank vs other hospitals
+  - Card 1: "Your contributions" — total rounds participated, ETH earned, current rank vs other hospitals
   - Card 2: "Current models" — list of models you're enrolled in, each row shows name, current accuracy, your dataset size, rounds remaining
-  - Card 3: "Your wallet" — FLT balance, current stake, withdrawable amount
+  - Card 3: "Your account" — current stake, estimated value, withdrawable amount
 - [x] Bottom: timeline of recent activity (last 20 events: rounds participated, rewards received, training started/completed)
 - [x] Data fetched via Ponder GraphQL with TanStack Query; WebSocket subscriptions for real-time updates
 
@@ -443,7 +441,7 @@ Design reference: `docs/architecture.md` §7, mockups in `docs/mockups/`.
 - [x] Header: model name, current accuracy, owner, round count
 - [x] Tab: "Rounds" — table of every round with columns: round #, status (training/aggregating/complete), participants, accuracy delta, your contribution status (joined / not joined / slashed)
 - [x] Tab: "Performance" — accuracy curve (Recharts line chart), gas-cost-per-round bar chart
-- [x] Tab: "Participants" — leaderboard of all participating hospitals by rounds-participated and total FLT earned
+- [x] Tab: "Participants" — leaderboard of all participating hospitals by rounds-participated and total ETH earned
 - [x] Tab: "Audit trail" — every event for this model, with Basescan links for each transaction
 
 **Acceptance**: All four tabs render correctly against real data from the P5.5 indexer. The Performance charts are interactive (hover for exact values).
@@ -454,7 +452,7 @@ Design reference: `docs/architecture.md` §7, mockups in `docs/mockups/`.
 - [x] Phase indicator (5 phases shown as a stepper): "Distributing model" → "Local training" → "Submitting parameters" → "Verifying & aggregating" → "Distributing rewards"
 - [x] Per-client status table — for each participating hospital: phase reached, last update timestamp, PoT status (committed / verified / slashed)
 - [x] If the current user is participating: show their own training progress (loss curve from the client daemon's `/health` endpoint, polled every 2s)
-- [x] When the round completes: confetti animation + summary card showing "You earned X FLT" with explorer link
+- [x] When the round completes: summary card showing "You earned X ETH" with a USD estimate and explorer link
 
 **Acceptance**: Manual test against a live round: every state transition reflects in the UI within 3s of the on-chain event.
 

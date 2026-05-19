@@ -24,7 +24,8 @@ The whole thing has to be operable by a non-crypto-native hospital admin and aud
 
 ### Smart contracts
 - **Solidity 0.8.24** with **Foundry** as the dev framework (faster than Hardhat for fuzzing, cleaner test ergonomics)
-- **OpenZeppelin Contracts v5** for ERC-20 (FLT/GVT tokens), AccessControl, ReentrancyGuard
+- **OpenZeppelin Contracts v5** for AccessControl and ReentrancyGuard
+- **Native ETH staking and rewards** on Base Sepolia; protocol contracts do not deploy project-specific ERC-20 tokens
 - **Base Sepolia testnet** (chain ID `84532`, RPC `https://sepolia.base.org`, explorer `https://sepolia.basescan.org`)
 - Contracts verified on Basescan for source transparency
 
@@ -77,9 +78,6 @@ The whole thing has to be operable by a non-crypto-native hospital admin and aud
 │   │   ├── StakingPool.sol
 │   │   ├── VerificationOracle.sol
 │   │   ├── RewardDistributor.sol
-│   │   ├── tokens/
-│   │   │   ├── FLT.sol       # Federated Learning Token (reward / stake)
-│   │   │   └── GVT.sol       # Governance Token
 │   │   └── interfaces/
 │   ├── test/                 # Forge tests + fuzz tests
 │   ├── script/               # Deployment scripts
@@ -242,9 +240,7 @@ The Graph protocol works but requires deploying a subgraph, which is heavyweight
 - **Round** — one full FedAvg iteration: model distribution → local training → parameter submission → PoT verification → aggregation → on-chain commit → reward distribution
 - **Non-IID** — non-independently-and-identically-distributed; the realistic case where different hospitals see systematically different patient populations
 - **FHIR** — Fast Healthcare Interoperability Resources, the HL7 standard for electronic health record exchange
-- **Slashing** — destroying a portion of a client's staked tokens as punishment for failed PoT verification or detected misbehavior
-- **FLT** — Federated Learning Token, the ERC-20 used for staking and rewards
-- **GVT** — Governance Token, the ERC-20 used for protocol-parameter voting (deferred to a later phase)
+- **Slashing** — forfeiting a portion of a client's staked ETH as punishment for failed PoT verification or detected misbehavior
 
 ---
 
