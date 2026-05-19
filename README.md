@@ -161,27 +161,20 @@ The whole thing has to be operable by a non-crypto-native hospital admin and aud
 
 ## 4. Quickstart (humans)
 
+Prereqs: **Node 20+**, **pnpm 9+**, **Python 3.11**, **Docker** (with Compose v2), **Foundry**.
+
 ```bash
-# Prereqs: Node 20+, pnpm 9+, Python 3.11, Docker, Foundry, gh CLI
-curl -L https://foundry.paradigm.xyz | bash && foundryup
-
-# Clone and bootstrap
 git clone <repo-url> onchain-fl && cd onchain-fl
-pnpm install                       # installs JS/TS deps for frontend + indexer
-make setup-python                  # creates .venvs for server/ and client/
+make setup          # bootstrap all deps (node, python, foundry) — idempotent
+make services-up    # start Postgres, IPFS, and Anvil via docker compose
+make deploy-local   # deploy contracts to local Anvil
+make demo-round     # seed 4 hospital wallets and register a demo model
 
-# Start the local stack (Postgres, IPFS daemon, off-chain server, indexer)
-docker-compose up -d
-
-# Deploy contracts to local Anvil
-make deploy-local
-
-# Run the demo round (4 simulated hospital clients on MNIST)
-make demo-round
-
-# In another terminal, start the frontend
-cd frontend && pnpm dev            # http://localhost:3000
+# In another terminal:
+make dev-frontend   # open http://localhost:3000
 ```
+
+Run `make` with no arguments (or `make help`) to see every available target.
 
 For deploying to Base Sepolia, see `docs/deployment-guide.md`.
 
