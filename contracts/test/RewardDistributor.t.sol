@@ -7,10 +7,8 @@ import {ModelRegistry} from "../src/ModelRegistry.sol";
 import {RewardDistributor} from "../src/RewardDistributor.sol";
 import {StakingPool} from "../src/StakingPool.sol";
 import {VerificationOracle} from "../src/VerificationOracle.sol";
-import {FLT} from "../src/tokens/FLT.sol";
 
 contract RewardDistributorTest is Test {
-    FLT private flt;
     ModelRegistry private modelRegistry;
     StakingPool private stakingPool;
     VerificationOracle private verificationOracle;
@@ -27,17 +25,15 @@ contract RewardDistributorTest is Test {
     function setUp() public {
         aggregator = vm.addr(aggregatorKey);
 
-        flt = new FLT(admin);
-        flt.grantRole(flt.MINTER_ROLE(), admin);
         modelRegistry = new ModelRegistry(admin);
         stakingPool = new StakingPool();
         verificationOracle = new VerificationOracle(stakingPool);
-        rewardDistributor = new RewardDistributor(flt, modelRegistry, verificationOracle, stakingPool);
+        rewardDistributor = new RewardDistributor(modelRegistry, verificationOracle, stakingPool);
 
-        flt.grantRole(flt.MINTER_ROLE(), address(rewardDistributor));
         stakingPool.grantRole(stakingPool.ORACLE_ROLE(), address(verificationOracle));
         stakingPool.grantRole(stakingPool.SLASH_DRAIN_ROLE(), address(rewardDistributor));
         verificationOracle.grantRole(verificationOracle.AGGREGATOR_ROLE(), aggregator);
+        vm.deal(address(rewardDistributor), 1_000_000 ether);
         vm.warp(1);
     }
 
@@ -50,15 +46,15 @@ contract RewardDistributorTest is Test {
 
         rewardDistributor.distribute(modelId, 1);
 
-        assertEq(flt.balanceOf(alice), 25 ether);
-        assertEq(flt.balanceOf(bob), 75 ether);
-        assertEq(flt.balanceOf(carol), 0);
+        assertEq(alice.balance, 25 ether);
+        assertEq(bob.balance, 75 ether);
+        assertEq(carol.balance, 0);
         assertTrue(rewardDistributor.distributed(modelId, 1));
     }
 
     function test_constructor_withZeroAddress_reverts() public {
         vm.expectRevert(RewardDistributor.ZeroAddress.selector);
-        new RewardDistributor(FLT(address(0)), modelRegistry, verificationOracle, stakingPool);
+        new RewardDistributor(ModelRegistry(address(0)), verificationOracle, stakingPool);
     }
 
     function test_setRoundReward_byAdmin_succeeds() public {
@@ -113,9 +109,9 @@ contract RewardDistributorTest is Test {
 
         rewardDistributor.distribute(modelId, 1);
 
-        assertEq(flt.balanceOf(alice), 33.333333333333333333 ether);
-        assertEq(flt.balanceOf(bob), 66.666666666666666667 ether);
-        assertEq(flt.balanceOf(carol), 0);
+        assertEq(alice.balance, 33.333333333333333333 ether);
+        assertEq(bob.balance, 66.666666666666666667 ether);
+        assertEq(carol.balance, 0);
     }
 
     function test_distribute_beforeRoundCommit_reverts() public {
@@ -134,15 +130,14 @@ contract RewardDistributorTest is Test {
         bool[] memory slashed = _verified(false, true, false);
 
         uint256 modelId = _readyRound(participants, sizes, verified, slashed);
-        uint256 beforeAlice = flt.balanceOf(alice);
+        uint256 beforeAlice = alice.balance;
 
         rewardDistributor.distribute(modelId, 1);
 
-        assertEq(flt.balanceOf(alice) - beforeAlice, 200 ether);
-        assertEq(flt.balanceOf(bob), 0);
+        assertEq(alice.balance - beforeAlice, 200 ether);
+        assertEq(bob.balance, 0);
         assertEq(stakingPool.slashPool(), 0);
         assertEq(stakingPool.slashPoolByRound(modelId, 1), 0);
-        assertEq(flt.balanceOf(address(rewardDistributor)), 0);
     }
 
     /// forge-config: default.fuzz.runs = 1000
@@ -160,7 +155,7 @@ contract RewardDistributorTest is Test {
 
         rewardDistributor.distribute(modelId, 1);
 
-        assertEq(flt.balanceOf(alice) + flt.balanceOf(bob) + flt.balanceOf(carol), rewardDistributor.roundReward());
+        assertEq(alice.balance + bob.balance + carol.balance, rewardDistributor.roundReward());
     }
 
     /// forge-config: default.fuzz.runs = 1000
@@ -173,8 +168,8 @@ contract RewardDistributorTest is Test {
 
         rewardDistributor.distribute(modelId, 1);
 
-        assertEq(flt.balanceOf(carol), 0);
-        assertEq(flt.balanceOf(alice) + flt.balanceOf(bob), rewardDistributor.roundReward());
+        assertEq(carol.balance, 0);
+        assertEq(alice.balance + bob.balance, rewardDistributor.roundReward());
     }
 
     /// forge-config: default.fuzz.runs = 1000
@@ -193,8 +188,8 @@ contract RewardDistributorTest is Test {
         rewardDistributor.distribute(modelId, 1);
 
         uint256 expectedTotal = rewardDistributor.roundReward() + (slashCarol ? verificationOracle.slashAmount() : 0);
-        assertEq(flt.balanceOf(alice) + flt.balanceOf(bob), expectedTotal);
-        assertEq(flt.balanceOf(carol), 0);
+        assertEq(alice.balance + bob.balance, expectedTotal);
+        assertEq(carol.balance, 0);
     }
 
     function _readyRound(

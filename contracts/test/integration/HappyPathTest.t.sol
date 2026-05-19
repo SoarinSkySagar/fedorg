@@ -7,12 +7,8 @@ import {ModelRegistry} from "../../src/ModelRegistry.sol";
 import {RewardDistributor} from "../../src/RewardDistributor.sol";
 import {StakingPool} from "../../src/StakingPool.sol";
 import {VerificationOracle} from "../../src/VerificationOracle.sol";
-import {FLT} from "../../src/tokens/FLT.sol";
-import {GVT} from "../../src/tokens/GVT.sol";
 
 contract HappyPathTest is Test {
-    FLT private flt;
-    GVT private gvt;
     ModelRegistry private modelRegistry;
     StakingPool private stakingPool;
     VerificationOracle private verificationOracle;
@@ -63,10 +59,10 @@ contract HappyPathTest is Test {
 
         rewardDistributor.distribute(modelId, 1);
 
-        assertEq(flt.balanceOf(alice), 920 ether);
-        assertEq(flt.balanceOf(bob), 940 ether);
-        assertEq(flt.balanceOf(carol), 930 ether);
-        assertEq(flt.balanceOf(dave), 910 ether);
+        assertEq(alice.balance, 20 ether);
+        assertEq(bob.balance, 40 ether);
+        assertEq(carol.balance, 30 ether);
+        assertEq(dave.balance, 10 ether);
     }
 
     function testRoundWithSlashing() public {
@@ -108,31 +104,25 @@ contract HappyPathTest is Test {
 
         rewardDistributor.distribute(modelId, 1);
 
-        assertEq(flt.balanceOf(alice), 900 ether + aliceReward);
-        assertEq(flt.balanceOf(bob), 900 ether + bobReward);
-        assertEq(flt.balanceOf(carol), 900 ether);
-        assertEq(flt.balanceOf(dave), 900 ether + daveReward);
+        assertEq(alice.balance, aliceReward);
+        assertEq(bob.balance, bobReward);
+        assertEq(carol.balance, 0);
+        assertEq(dave.balance, daveReward);
     }
 
     function _deployStack() private {
-        flt = new FLT(address(this));
-        gvt = new GVT(address(this));
         modelRegistry = new ModelRegistry(address(this));
         stakingPool = new StakingPool();
         verificationOracle = new VerificationOracle(stakingPool);
-        rewardDistributor = new RewardDistributor(flt, modelRegistry, verificationOracle, stakingPool);
+        rewardDistributor = new RewardDistributor(modelRegistry, verificationOracle, stakingPool);
 
-        flt.grantRole(flt.MINTER_ROLE(), address(this));
-        flt.grantRole(flt.MINTER_ROLE(), address(rewardDistributor));
         stakingPool.grantRole(stakingPool.ORACLE_ROLE(), address(verificationOracle));
         stakingPool.grantRole(stakingPool.SLASH_DRAIN_ROLE(), address(rewardDistributor));
         verificationOracle.grantRole(verificationOracle.AGGREGATOR_ROLE(), aggregatorAddress);
-
-        assertEq(gvt.totalSupply(), 0);
+        vm.deal(address(rewardDistributor), 1_000 ether);
     }
 
     function _fundAndStake(address client) private {
-        flt.mint(client, 1000 ether);
         vm.deal(client, 100 ether);
         vm.prank(client);
         stakingPool.stake{value: 100 ether}();

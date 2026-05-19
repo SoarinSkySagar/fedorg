@@ -7,12 +7,10 @@ import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol
 import {ModelRegistry} from "./ModelRegistry.sol";
 import {StakingPool} from "./StakingPool.sol";
 import {VerificationOracle} from "./VerificationOracle.sol";
-import {FLT} from "./tokens/FLT.sol";
 
 /// @title Reward Distributor
-/// @notice Mints round rewards and redistributes per-round slashed stake to verified participants.
+/// @notice Pays round rewards and redistributes per-round slashed ETH to verified participants.
 contract RewardDistributor is AccessControl, ReentrancyGuard {
-    FLT public immutable flt;
     ModelRegistry public immutable modelRegistry;
     VerificationOracle public immutable verificationOracle;
     StakingPool public immutable stakingPool;
@@ -24,37 +22,35 @@ contract RewardDistributor is AccessControl, ReentrancyGuard {
     event RoundRewardUpdated(uint256 previousRoundReward, uint256 newRoundReward);
 
     error AlreadyDistributed(uint256 modelId, uint256 roundId);
+    error InsufficientRewardBalance(uint256 have, uint256 want);
+    error NativeTransferFailed(address to, uint256 amount);
     error NoVerifiedParticipants(uint256 modelId, uint256 roundId);
     error RoundNotCommitted(uint256 modelId, uint256 roundId);
     error ZeroAddress();
 
     /// @notice Deploys the reward distributor.
-    /// @param flt_ FLT token to mint as rewards.
     /// @param modelRegistry_ Registry that stores round participants and dataset sizes.
     /// @param verificationOracle_ Oracle containing verified participant status.
-    /// @param stakingPool_ Staking pool holding slashed FLT.
-    constructor(
-        FLT flt_,
-        ModelRegistry modelRegistry_,
-        VerificationOracle verificationOracle_,
-        StakingPool stakingPool_
-    ) {
+    /// @param stakingPool_ Staking pool holding slashed ETH.
+    constructor(ModelRegistry modelRegistry_, VerificationOracle verificationOracle_, StakingPool stakingPool_) {
         if (
-            address(flt_) == address(0) || address(modelRegistry_) == address(0)
-                || address(verificationOracle_) == address(0) || address(stakingPool_) == address(0)
+            address(modelRegistry_) == address(0) || address(verificationOracle_) == address(0)
+                || address(stakingPool_) == address(0)
         ) {
             revert ZeroAddress();
         }
 
-        flt = flt_;
         modelRegistry = modelRegistry_;
         verificationOracle = verificationOracle_;
         stakingPool = stakingPool_;
         _grantRole(DEFAULT_ADMIN_ROLE, msg.sender);
     }
 
+    /// @notice Accepts seeded reward ETH and drained slash-pool ETH.
+    receive() external payable {}
+
     /// @notice Updates the base reward minted for each round.
-    /// @param newRoundReward New base reward amount in FLT wei.
+    /// @param newRoundReward New base reward amount in wei.
     function setRoundReward(uint256 newRoundReward) external onlyRole(DEFAULT_ADMIN_ROLE) {
         uint256 previousRoundReward = roundReward;
         roundReward = newRoundReward;
@@ -77,13 +73,11 @@ contract RewardDistributor is AccessControl, ReentrancyGuard {
         distributed[modelId][roundId] = true;
 
         uint256 slashContribution = stakingPool.drainSlashPoolForRound(modelId, roundId, address(this));
-        if (slashContribution > 0) {
-            flt.burn(slashContribution);
-        }
+        uint256 totalReward = roundReward + slashContribution;
+        if (address(this).balance < totalReward) revert InsufficientRewardBalance(address(this).balance, totalReward);
 
-        (address[] memory recipients, uint256[] memory amounts) = _rewardPlan(
-            modelId, roundId, participants, datasetSizes, count, totalVerifiedSize, roundReward + slashContribution
-        );
+        (address[] memory recipients, uint256[] memory amounts) =
+            _rewardPlan(modelId, roundId, participants, datasetSizes, count, totalVerifiedSize, totalReward);
         _finalizeDistribution(modelId, roundId, recipients, amounts);
     }
 
@@ -144,7 +138,8 @@ contract RewardDistributor is AccessControl, ReentrancyGuard {
         uint256[] memory amounts
     ) private {
         for (uint256 i = 0; i < exactRecipients.length; i++) {
-            flt.mint(exactRecipients[i], amounts[i]);
+            (bool success,) = payable(exactRecipients[i]).call{value: amounts[i]}("");
+            if (!success) revert NativeTransferFailed(exactRecipients[i], amounts[i]);
         }
         emit RewardDistributed(modelId, roundId, exactRecipients, amounts);
     }

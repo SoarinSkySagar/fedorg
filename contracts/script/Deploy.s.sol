@@ -17,21 +17,27 @@ import {GVT} from "../src/tokens/GVT.sol";
 contract Deploy is Script {
     /// @notice Deploys FLT, GVT, ModelRegistry, StakingPool, VerificationOracle, and RewardDistributor.
     function run() external {
-        address deployer = vm.envOr("DEPLOYER_ADDRESS", msg.sender);
+        uint256 deployerPrivateKey = vm.envOr("DEPLOYER_PRIVATE_KEY", uint256(0));
+        address deployer =
+            deployerPrivateKey == 0 ? vm.envOr("DEPLOYER_ADDRESS", msg.sender) : vm.addr(deployerPrivateKey);
         address aggregator = vm.envOr("AGGREGATOR_ADDRESS", msg.sender);
         require(aggregator != address(0), "AGGREGATOR_ADDRESS is zero");
         address[] memory bootstrapRecipients = vm.envOr("BOOTSTRAP_RECIPIENTS", ",", new address[](0));
         uint256 bootstrapAmount = vm.envOr("BOOTSTRAP_AMOUNT", uint256(0));
         uint256 deploymentBlock = block.number + 1;
 
-        vm.startBroadcast();
+        if (deployerPrivateKey == 0) {
+            vm.startBroadcast();
+        } else {
+            vm.startBroadcast(deployerPrivateKey);
+        }
 
         FLT flt = new FLT(deployer);
         GVT gvt = new GVT(deployer);
         ModelRegistry modelRegistry = new ModelRegistry(deployer);
         StakingPool stakingPool = new StakingPool();
         VerificationOracle verificationOracle = new VerificationOracle(stakingPool);
-        RewardDistributor rewardDistributor = new RewardDistributor(flt, modelRegistry, verificationOracle, stakingPool);
+        RewardDistributor rewardDistributor = new RewardDistributor(modelRegistry, verificationOracle, stakingPool);
 
         flt.grantRole(flt.MINTER_ROLE(), address(rewardDistributor));
         if (bootstrapRecipients.length > 0) {

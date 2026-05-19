@@ -51,7 +51,9 @@ contract DeployScriptHappyPathTest is Test {
         StakingPool stakingPool = StakingPool(vm.parseJsonAddress(deployment, ".StakingPool"));
         VerificationOracle verificationOracle =
             VerificationOracle(vm.parseJsonAddress(deployment, ".VerificationOracle"));
-        RewardDistributor rewardDistributor = RewardDistributor(vm.parseJsonAddress(deployment, ".RewardDistributor"));
+        RewardDistributor rewardDistributor =
+            RewardDistributor(payable(vm.parseJsonAddress(deployment, ".RewardDistributor")));
+        vm.deal(address(rewardDistributor), 1_000 ether);
 
         assertTrue(flt.hasRole(flt.MINTER_ROLE(), address(rewardDistributor)));
         assertFalse(flt.hasRole(flt.MINTER_ROLE(), deployer));
@@ -88,10 +90,10 @@ contract DeployScriptHappyPathTest is Test {
 
         rewardDistributor.distribute(modelId, 1);
 
-        assertEq(flt.balanceOf(alice), 920 ether);
-        assertEq(flt.balanceOf(bob), 940 ether);
-        assertEq(flt.balanceOf(carol), 930 ether);
-        assertEq(flt.balanceOf(dave), 910 ether);
+        assertEq(alice.balance, 20 ether);
+        assertEq(bob.balance, 40 ether);
+        assertEq(carol.balance, 30 ether);
+        assertEq(dave.balance, 10 ether);
         assertEq(rewardDistributor.distributed(modelId, 1), true);
         assertEq(stakingPool.slashPoolByRound(modelId, 1), 0);
 
