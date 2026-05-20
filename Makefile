@@ -13,7 +13,7 @@ endif
 
 # ─── Tool aliases ──────────────────────────────────────────────────────────────
 
-PYTHON ?= $(shell python3.11 -c 'import os, sys; print(os.path.realpath(sys.executable))' 2>/dev/null || echo python3.11)
+PYTHON ?= $(shell python3 -c 'import os, sys; print(os.path.realpath(sys.executable))' 2>/dev/null || echo python3)
 PNPM   ?= pnpm
 FORGE  ?= forge
 CAST   ?= cast
@@ -67,8 +67,8 @@ setup-node: ## Verify Node ≥20 and pnpm, then install all JS/TS deps
 	  || { echo "ERROR: Node 20+ required; got $$(node --version)"; exit 1; }
 	$(PNPM) install
 
-setup-python: ## Create Python 3.11 venvs for server/ and client/ and install deps
-	$(call check_tool,python3.11,https://www.python.org/downloads — Python 3.11 required)
+setup-python: ## Create Python venvs for server/ and client/ and install deps
+	$(call check_tool,python3,https://www.python.org/downloads — Python 3.11+ required)
 	rm -rf server/.venv client/.venv
 	$(PYTHON) -m venv server/.venv
 	server/.venv/bin/python -m pip install --quiet --upgrade pip
@@ -97,27 +97,20 @@ setup-env: ## Copy .env.example → .env (idempotent; never overwrites existing 
 .PHONY: dev-frontend dev-server dev-indexer dev-flower dev-client
 .PHONY: dev-services-start dev-services-stop start
 
-start: ## Start frontend + server + Flower + indexer together (foreground; Ctrl-C stops all)
-	@test -f server/.venv/bin/activate \
-	  || { echo "ERROR: server/.venv not found. Run 'make setup-python' first."; exit 1; }
-	@nc -z 127.0.0.1 5432 >/dev/null 2>&1 \
-	  || { echo "ERROR: Postgres is not reachable. Run 'make services-up' first."; exit 1; }
+start: ## Start the entire stack (infra + app) via Docker Compose
+	$(call check_tool,docker,https://docs.docker.com/get-docker)
 	@echo ""
-	@echo "  Starting  frontend  → http://localhost:3000"
-	@echo "  Starting  server    → http://localhost:8000"
-	@echo "  Starting  Flower    → localhost:8080"
-	@echo "  Starting  indexer   → http://localhost:42069/graphql"
+	@echo "  Starting full stack…"
 	@echo ""
-	@echo "  Press Ctrl-C to stop all processes."
+	docker compose up -d postgres ipfs anvil frontend server flower indexer
 	@echo ""
-	@trap 'kill 0' EXIT INT TERM; \
-	  (cd frontend && $(PNPM) dev 2>&1 | sed 's/^/[frontend] /') & \
-	  (cd indexer  && $(PNPM) dev 2>&1 | sed 's/^/[indexer]  /') & \
-	  (. server/.venv/bin/activate && cd server && \
-	    python -m onchain_fl_server.flower --model-id $${MODEL_ID:-0} --num-rounds $${NUM_ROUNDS:-50} --min-clients $${MIN_CLIENTS:-4} 2>&1 | sed 's/^/[flower]   /') & \
-	  (. server/.venv/bin/activate && cd server && \
-	    uvicorn onchain_fl_server.api.app:app --host 0.0.0.0 --port 8000 --reload 2>&1 | sed 's/^/[server]   /') & \
-	  wait
+	@echo "  Frontend  → http://localhost:3000"
+	@echo "  Server    → http://localhost:8000"
+	@echo "  Flower    → localhost:8080"
+	@echo "  Indexer   → http://localhost:42069/graphql"
+	@echo ""
+	@echo "  Logs : docker compose logs -f frontend server flower indexer"
+	@echo "  Stop : docker compose down"
 
 dev: services-up deploy-local dev-services-start ## Bring up the full local stack (services + contracts + all dev processes)
 	@echo ""

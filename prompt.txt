@@ -1,0 +1,394 @@
+
+You are helping me set up and run a cloned GitHub project from scratch on a new machine.
+
+Repository: https://github.com/PoulavBhowmick03/fedorg
+
+Goal:
+Set up the full local development/demo environment for the Onchain Federated Learning project, including contracts, server, client, indexer, frontend, Docker services, local env vars, local contract deployment, demo staking, and a runnable 4-hospital demo. The user cloning the repo has no `.env` file and no private environment variables.
+
+Important context:
+- The project now uses native ETH for staking, slashing, and rewards.
+- There are no FLT/GVT tokens in the active protocol.
+- Required stake is `0.01 ETH` everywhere.
+- `StakingPool.minStake()` should be `0.01 ether`.
+- `VerificationOracle.slashAmount()` should be `0.01 ether`.
+- `RewardDistributor.roundReward()` should be `0.01 ether`.
+- Base Sepolia deployment already exists, but local setup should work without any private Base Sepolia env vars.
+
+Current Base Sepolia deployment:
+- Chain ID: `84532`
+- Deployment block / START_BLOCK: `41754335`
+- ModelRegistry: `0xe2c62F7e41cf0e9EfD2c6536c0a1D49fE26BAB7c`
+- StakingPool: `0x37041F257Bf8f1E201497Dc0BCDa1ae0d8317992`
+- VerificationOracle: `0x1d550b555B3a2e124ef611b55965848d6be233a2`
+- RewardDistributor: `0xaB5a52C30D769A7Eae1474857A6180E71765CBAF`
+- Aggregator/deployer address: `0xC0296012Cfbb0e6DF5dA7158B65Dbc46DD9650e0`
+
+Do not ask the user for secrets unless absolutely necessary. Prefer local Anvil setup first.
+
+Tasks:
+
+1. Clone and inspect
+- Clone the repo if needed.
+- Read `README.md`, `AGENTS.md`, `plan.md`, `.env.example`, `Makefile`, `docker-compose.yml`.
+- Check `git status`.
+- Confirm whether the latest repo already contains the `0.01 ETH` changes. Search for stale values:
+  - `100 ETH`
+  - `0.1 ETH`
+  - `100 ether`
+  - `0.1 ether`
+  - `100000000000000000`
+  - `FLT`
+  - `GVT`
+- Ignore historical mentions only if they are clearly in changelog/history.
+
+2. Install prerequisites
+Verify these are installed:
+- Docker Desktop
+- Node.js 20+
+- pnpm
+- Python 3.11
+- Foundry: `forge`, `cast`, `anvil`
+- jq
+
+Run:
+```bash
+node --version
+pnpm --version
+python3.11 --version
+forge --version
+cast --version
+jq --version
+docker info >/dev/null && echo "Docker ready"
+```
+
+If Docker is not running:
+```bash
+open -a Docker
+```
+
+3. Create `.env`
+If `.env` does not exist, copy it:
+```bash
+cp .env.example .env
+```
+
+For local development, make sure `.env` has usable local defaults:
+
+```env
+BASE_SEPOLIA_RPC_URL=https://sepolia.base.org
+ANVIL_RPC_URL=http://localhost:8545
+
+DATABASE_URL=postgresql://postgres:postgres@localhost:5432/onchain_fl
+PONDER_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/ponder_dev
+
+NEXT_PUBLIC_AGGREGATOR_URL=http://localhost:8000
+NEXT_PUBLIC_INDEXER_GRAPHQL_URL=http://localhost:42069/graphql
+NEXT_PUBLIC_BASE_SEPOLIA_RPC_URL=https://sepolia.base.org
+NEXT_PUBLIC_BASESCAN_URL=https://sepolia.basescan.org
+
+NEXT_PUBLIC_MODEL_REGISTRY_ADDRESS=0xe2c62F7e41cf0e9EfD2c6536c0a1D49fE26BAB7c
+NEXT_PUBLIC_STAKING_POOL_ADDRESS=0x37041F257Bf8f1E201497Dc0BCDa1ae0d8317992
+NEXT_PUBLIC_VERIFICATION_ORACLE_ADDRESS=0x1d550b555B3a2e124ef611b55965848d6be233a2
+NEXT_PUBLIC_REWARD_DISTRIBUTOR_ADDRESS=0xaB5a52C30D769A7Eae1474857A6180E71765CBAF
+
+MODEL_REGISTRY_ADDRESS=0xe2c62F7e41cf0e9EfD2c6536c0a1D49fE26BAB7c
+STAKING_POOL_ADDRESS=0x37041F257Bf8f1E201497Dc0BCDa1ae0d8317992
+VERIFICATION_ORACLE_ADDRESS=0x1d550b555B3a2e124ef611b55965848d6be233a2
+REWARD_DISTRIBUTOR_ADDRESS=0xaB5a52C30D769A7Eae1474857A6180E71765CBAF
+
+START_BLOCK=41754335
+PONDER_RPC_URL_84532=https://sepolia.base.org
+
+SERVER_ADDR=localhost:8080
+CONTRACTS_FILE=contracts/deployments/31337.json
+```
+
+For local Anvil deployment, use these local accounts:
+```env
+DEPLOYER_PRIVATE_KEY=0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80
+AGGREGATOR_ADDRESS=0x70997970C51812dc3A010C7d01b50e0d17dc79C8
+REWARD_SEED_AMOUNT=1000000000000000000
+```
+
+Do not require `BASESCAN_API_KEY` for local setup.
+
+4. Install dependencies
+Run:
+```bash
+pnpm install
+make setup-python
+```
+
+If `make setup-python` fails due to uv Python symlink / ensurepip:
+- Patch `Makefile` so `PYTHON` resolves the real Python executable:
+```make
+PYTHON ?= $(shell python3.11 -c 'import os, sys; print(os.path.realpath(sys.executable))' 2>/dev/null || echo python3.11)
+```
+Then rerun:
+```bash
+make setup-python
+```
+
+5. Start Docker services
+Run:
+```bash
+make services-up
+```
+
+If Anvil is unreachable from host, inspect `docker-compose.yml`. The Anvil service should use:
+```yaml
+anvil:
+  image: ghcr.io/foundry-rs/foundry:latest
+  entrypoint: ["anvil"]
+  command: ["--host", "0.0.0.0", "--chain-id", "31337", "--block-time", "2"]
+  ports:
+    - "8545:8545"
+```
+
+IPFS must not occupy Flower’s port `8080`. Use:
+```yaml
+ipfs:
+  ports:
+    - "4001:4001"
+    - "5001:5001"
+    - "8085:8080"
+```
+
+Verify:
+```bash
+cast block-number --rpc-url http://127.0.0.1:8545
+nc -z 127.0.0.1 5432 && echo "Postgres ok"
+```
+
+6. Build/test contracts
+Run:
+```bash
+cd contracts
+forge build
+forge test -vvv
+cd ..
+```
+
+Expected: all contract tests pass.
+
+7. Deploy locally
+Run:
+```bash
+REDEPLOY=1 bash scripts/seed-demo-round.sh
+```
+
+If `scripts/seed-demo-round.sh` does not exist or is stale, create/fix it so it:
+- Deploys `ModelRegistry`, `StakingPool`, `VerificationOracle`, `RewardDistributor`
+- Does not reference FLT/GVT
+- Stakes exactly `0.01ether` for Anvil hospital accounts 2-5
+- Registers demo model `modelId=0`
+
+Hospital keys:
+```bash
+0x5de4111afa1a4b94908f83103eb1f1706367c2e68ca870fc3fb9a804cdab365a
+0x7c852118294e51e653712a81e05800f419141751be58f605c371e15141b007a6
+0x47e179ec197488593b187f80a00eb0da91f1b9d0b13f8733639f19c30a34926a
+0x8b3a350cf5c34c9194ca85829a2df0ec3153be0318b5e2d3348e872092edffba
+```
+
+Hospital addresses:
+```bash
+0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC
+0x90F79bf6EB2c4f870365E785982E1f101E93b906
+0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65
+0x9965507D1a55bcC2695C58ba16FB37d819B0A4dc
+```
+
+After local deploy, verify:
+```bash
+STAKING_POOL=$(jq -r '.StakingPool' contracts/deployments/31337.json)
+ORACLE=$(jq -r '.VerificationOracle' contracts/deployments/31337.json)
+REWARD=$(jq -r '.RewardDistributor' contracts/deployments/31337.json)
+
+cast call "$STAKING_POOL" 'minStake()(uint256)' --rpc-url http://127.0.0.1:8545
+cast call "$ORACLE" 'slashAmount()(uint256)' --rpc-url http://127.0.0.1:8545
+cast call "$REWARD" 'roundReward()(uint256)' --rpc-url http://127.0.0.1:8545
+```
+
+Expected:
+```text
+10000000000000000 [1e16]
+```
+
+Verify hospital stakes:
+```bash
+for key in \
+0x5de4111afa1a4b94908f83103eb1f1706367c2e68ca870fc3fb9a804cdab365a \
+0x7c852118294e51e653712a81e05800f419141751be58f605c371e15141b007a6 \
+0x47e179ec197488593b187f80a00eb0da91f1b9d0b13f8733639f19c30a34926a \
+0x8b3a350cf5c34c9194ca85829a2df0ec3153be0318b5e2d3348e872092edffba
+do
+  addr=$(cast wallet address --private-key "$key")
+  stake=$(cast call "$STAKING_POOL" 'stakes(address)(uint256)' "$addr" --rpc-url http://127.0.0.1:8545)
+  echo "$addr $stake"
+done
+```
+
+Expected each:
+```text
+10000000000000000 [1e16]
+```
+
+8. Start app stack
+`make start` should start:
+- frontend: `http://localhost:3000`
+- FastAPI server: `http://localhost:8000`
+- Flower: `localhost:8080`
+- Ponder indexer: `http://localhost:42069/graphql`
+
+If `make start` does not start Flower, patch Makefile so `start` includes:
+```bash
+(. server/.venv/bin/activate && cd server && \
+  python -m onchain_fl_server.flower \
+    --model-id ${MODEL_ID:-0} \
+    --num-rounds ${NUM_ROUNDS:-50} \
+    --min-clients ${MIN_CLIENTS:-4})
+```
+
+Also add `dev-flower`.
+
+Run:
+```bash
+make start
+```
+
+9. Dataset setup
+The demo client expects four dataset partitions like:
+```text
+~/data/chexpert-partitions/partition_0
+~/data/chexpert-partitions/partition_1
+~/data/chexpert-partitions/partition_2
+~/data/chexpert-partitions/partition_3
+```
+
+If the user has `~/data/chest_xray/train/NORMAL` and `~/data/chest_xray/train/PNEUMONIA`, create partitions:
+```bash
+python3 <<'PY'
+import os
+import shutil
+import glob
+
+base = os.path.expanduser("~/data/chest_xray/train")
+out = os.path.expanduser("~/data/chexpert-partitions")
+
+for cls in ["NORMAL", "PNEUMONIA"]:
+    files = sorted(glob.glob(f"{base}/{cls}/*"))
+    for i, f in enumerate(files):
+        dst = f"{out}/partition_{i % 4}/{cls}/"
+        os.makedirs(dst, exist_ok=True)
+        shutil.copy2(f, dst)
+    print(f"{cls}: {len(files)} files split across 4 partitions")
+PY
+```
+
+10. Run 4-hospital demo
+If `scripts/run-demo.sh` exists, ensure it uses:
+- RPC: `http://127.0.0.1:8545`
+- Contracts file: `contracts/deployments/31337.json`
+- Minimum stake wei: `10000000000000000`
+- The four Anvil hospital keys above
+- Dataset paths under `~/data/chexpert-partitions`
+
+Then run in a second terminal while `make start` is running:
+```bash
+bash scripts/run-demo.sh
+```
+
+If it says Flower not reachable, verify:
+```bash
+nc -z 127.0.0.1 8080 && echo "Flower ok"
+```
+
+If it says insufficient stake, rerun:
+```bash
+REDEPLOY=1 bash scripts/seed-demo-round.sh
+```
+
+11. Run verification checks
+Run:
+```bash
+cd contracts && forge test -vvv && cd ..
+cd server && .venv/bin/pytest -q && cd ..
+cd client && .venv/bin/pytest -q && cd ..
+cd indexer && pnpm test && pnpm ponder codegen && cd ..
+cd frontend && pnpm lint && pnpm tsc --noEmit && pnpm build && cd ..
+```
+
+12. Base Sepolia mode
+Do not deploy to Base Sepolia unless the human explicitly asks.
+
+If only reading existing Base Sepolia contracts:
+- Use addresses listed above.
+- Use `START_BLOCK=41754335`.
+- Use public RPC or better RPC:
+```env
+PONDER_RPC_URL_84532=https://sepolia.base.org
+NEXT_PUBLIC_BASE_SEPOLIA_RPC_URL=https://sepolia.base.org
+```
+
+If deploying to Base Sepolia:
+- Use Foundry protected keystore if available:
+```bash
+cast wallet list
+cast wallet address --account myaccount --password-file ~/.foundry/keystores/.myaccount.pass
+```
+- Confirm deployer has balance:
+```bash
+cast balance <DEPLOYER_ADDRESS> --rpc-url https://sepolia.base.org
+```
+- Deploy with account, not raw private key:
+```bash
+cd contracts
+DEPLOYER_ADDRESS=<DEPLOYER_ADDRESS> \
+AGGREGATOR_ADDRESS=<AGGREGATOR_ADDRESS> \
+REWARD_SEED_AMOUNT=10000000000000000 \
+forge script script/Deploy.s.sol \
+  --rpc-url https://sepolia.base.org \
+  --broadcast \
+  --account myaccount \
+  --password-file ~/.foundry/keystores/.myaccount.pass \
+  --sender <DEPLOYER_ADDRESS>
+cd ..
+```
+- Then update every address reference:
+  - `contracts/deployments/84532.json`
+  - `.env.example`
+  - `docs/demo-run.md`
+  - `docs/deployment-guide.md`
+  - any frontend/indexer/server env docs
+- Verify on-chain:
+```bash
+SP=$(jq -r .StakingPool contracts/deployments/84532.json)
+VO=$(jq -r .VerificationOracle contracts/deployments/84532.json)
+RD=$(jq -r .RewardDistributor contracts/deployments/84532.json)
+AGG=$(jq -r .aggregator contracts/deployments/84532.json)
+RPC=https://sepolia.base.org
+
+cast call "$SP" 'minStake()(uint256)' --rpc-url "$RPC"
+cast call "$VO" 'slashAmount()(uint256)' --rpc-url "$RPC"
+cast call "$RD" 'roundReward()(uint256)' --rpc-url "$RPC"
+cast balance "$RD" --rpc-url "$RPC"
+```
+
+Expected:
+```text
+minStake = 10000000000000000
+slashAmount = 10000000000000000
+roundReward = 10000000000000000
+```
+
+13. Final answer
+At the end, report:
+- What was installed
+- Whether local deploy succeeded
+- Local contract addresses
+- Whether hospital stakes are `0.01 ETH`
+- Which tests passed
+- Whether the full 4-hospital demo was run successfully
+- Any remaining manual steps

@@ -92,9 +92,13 @@ class FLClient(NumPyClient):
         )
 
         # Commit on-chain and WAIT for confirmation
-        pot_tx = asyncio.get_event_loop().run_until_complete(
-            self._wallet.commit_pot(model_id, round_id, pot_hash)
-        )
+        loop = asyncio.new_event_loop()
+        try:
+            pot_tx = loop.run_until_complete(
+                self._wallet.commit_pot(model_id, round_id, pot_hash)
+            )
+        finally:
+            loop.close()
 
         logger.info("pot_committed_on_chain", model_id=model_id, round_id=round_id, tx=pot_tx)
 

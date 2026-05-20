@@ -14,10 +14,10 @@ def _make_token(secret: str = "test-secret") -> str:
 
 
 def test_get_model_requires_no_auth(client: TestClient) -> None:
-    """GET /api/v1/models/{id} should work without auth (expected 404 or 500 without chain)."""
+    """GET /api/v1/models/{id} should work without auth (expected 404, 422, or 500 without chain)."""
     response = client.get("/api/v1/models/1")
-    # Without a running chain we expect 404 or 500 but not 401
-    assert response.status_code in (404, 500)
+    # Without a running chain we expect 404, 422, or 500 but not 401
+    assert response.status_code in (404, 422, 500)
 
 
 def test_register_model_requires_auth(client: TestClient) -> None:

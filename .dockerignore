@@ -1,0 +1,14 @@
+.git
+.github
+node_modules
+**/node_modules
+server/.venv
+client/.venv
+frontend/.next
+contracts/out
+contracts/cache
+contracts/broadcast
+indexer/.env.local
+.env
+*.log
+.make-pids

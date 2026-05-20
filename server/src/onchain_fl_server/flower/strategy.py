@@ -59,9 +59,13 @@ class PoTFedAvg(FedAvg):
     ) -> tuple[Parameters | None, dict[str, Scalar]]:
         import asyncio
 
-        surviving_results = asyncio.get_event_loop().run_until_complete(
-            self._verify_and_filter(server_round, results)
-        )
+        loop = asyncio.new_event_loop()
+        try:
+            surviving_results = loop.run_until_complete(
+                self._verify_and_filter(server_round, results)
+            )
+        finally:
+            loop.close()
 
         if not surviving_results:
             logger.warning("no_surviving_results", server_round=server_round)
@@ -70,9 +74,13 @@ class PoTFedAvg(FedAvg):
         aggregated, metrics = super().aggregate_fit(server_round, surviving_results, failures)
 
         if aggregated is not None:
-            asyncio.get_event_loop().run_until_complete(
-                self._upload_and_commit(server_round, aggregated, surviving_results)
-            )
+            loop = asyncio.new_event_loop()
+            try:
+                loop.run_until_complete(
+                    self._upload_and_commit(server_round, aggregated, surviving_results)
+                )
+            finally:
+                loop.close()
 
         return aggregated, metrics
 

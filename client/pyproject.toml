@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "onchain_fl_client"
 version = "0.1.0"
 description = "Hospital client package for the Onchain Federated Learning Framework."
-requires-python = ">=3.11,<3.12"
+requires-python = ">=3.11"
 dependencies = [
     "web3>=7.7,<8.0",
     "eth-account>=0.13,<1.0",

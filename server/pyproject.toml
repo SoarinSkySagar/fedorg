@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "onchain_fl_server"
 version = "0.1.0"
 description = "Off-chain aggregator server for the Onchain Federated Learning Framework."
-requires-python = ">=3.11,<3.12"
+requires-python = ">=3.11"
 dependencies = [
     "fastapi>=0.115,<1.0",
     "uvicorn[standard]>=0.32,<1.0",
@@ -53,6 +53,7 @@ where = ["src"]
 testpaths = ["tests"]
 pythonpath = ["src"]
 asyncio_mode = "auto"
+addopts = "-m 'not integration'"
 markers = [
     "integration: marks tests as integration tests (require real services)",
     "slow: marks tests as slow (may take >10s)",

@@ -1,4 +1,7 @@
 services:
+
+  # ─── Infrastructure ──────────────────────────────────────────────────────────
+
   postgres:
     image: postgres:16-alpine
     environment:
@@ -9,6 +12,7 @@ services:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      - ./docker/init-db.sh:/docker-entrypoint-initdb.d/init-db.sh:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 5s
@@ -30,30 +34,176 @@ services:
     command: ["--host", "0.0.0.0", "--chain-id", "31337", "--block-time", "2"]
     ports:
       - "8545:8545"
+    healthcheck:
+      test: ["CMD", "cast", "block-number", "--rpc-url", "http://localhost:8545"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+      start_period: 5s
+
+  # ─── One-shot contract deployment ────────────────────────────────────────────
+
+  deploy:
+    image: ${FEDORG_IMAGE:-fedorg}
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["/bin/bash", "-c", "until cast block-number --rpc-url http://anvil:8545 >/dev/null 2>&1; do echo 'Waiting for Anvil...'; sleep 2; done && bash scripts/seed-demo-round.sh"]
+    environment:
+      ANVIL_RPC: http://anvil:8545
+      DEPLOY_JSON: contracts/deployments/31337.json
+      REDEPLOY: "1"
+    depends_on:
+      anvil:
+        condition: service_healthy
+    restart: "no"
+
+  # ─── Application services ─────────────────────────────────────────────────────
+
+  frontend:
+    image: ${FEDORG_IMAGE:-fedorg}
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["pnpm", "--filter", "frontend", "dev"]
+    ports:
+      - "3000:3000"
+    environment:
+      NEXT_PUBLIC_AGGREGATOR_URL: http://localhost:8000
+      NEXT_PUBLIC_INDEXER_GRAPHQL_URL: http://localhost:42069/graphql
+      NEXT_PUBLIC_BASE_SEPOLIA_RPC_URL: https://sepolia.base.org
+      NEXT_PUBLIC_BASESCAN_URL: https://sepolia.basescan.org
+      NEXT_PUBLIC_MODEL_REGISTRY_ADDRESS: "0x5FbDB2315678afecb367f032d93F642f64180aa3"
+      NEXT_PUBLIC_STAKING_POOL_ADDRESS: "0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512"
+      NEXT_PUBLIC_VERIFICATION_ORACLE_ADDRESS: "0x9fE46736679d2D9a65F0992F2272dE9f3c7fa6e0"
+      NEXT_PUBLIC_REWARD_DISTRIBUTOR_ADDRESS: "0xCf7Ed3AccA5a467e9e704C703E8D87F634fB0Fc9"
+    depends_on:
+      deploy:
+        condition: service_completed_successfully
 
   server:
+    image: ${FEDORG_IMAGE:-fedorg}
     build:
-      context: ./server
-    env_file: .env
+      context: .
+      dockerfile: Dockerfile
+    command: ["/bin/bash", "-c", ". server/.venv/bin/activate && uvicorn onchain_fl_server.api.app:app --host 0.0.0.0 --port 8000"]
     ports:
       - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql+asyncpg://postgres:postgres@postgres:5432/onchain_fl
+      RPC_URL: http://anvil:8545
+      CONTRACTS_FILE: /app/contracts/deployments/31337.json
     depends_on:
       postgres:
         condition: service_healthy
-    profiles:
-      - server
+      deploy:
+        condition: service_completed_successfully
+    restart: on-failure
+
+  flower:
+    image: ${FEDORG_IMAGE:-fedorg}
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["/bin/bash", "-c", ". server/.venv/bin/activate && python -m onchain_fl_server.flower --model-id 0 --num-rounds 50 --min-clients 4"]
+    ports:
+      - "8080:8080"
+    environment:
+      RPC_URL: http://anvil:8545
+      CONTRACTS_FILE: /app/contracts/deployments/31337.json
+    depends_on:
+      deploy:
+        condition: service_completed_successfully
+    restart: on-failure
 
   indexer:
+    image: ${FEDORG_IMAGE:-fedorg}
     build:
-      context: ./indexer
-    env_file: .env
+      context: .
+      dockerfile: Dockerfile
+    command: ["pnpm", "--filter", "indexer", "dev"]
     ports:
       - "42069:42069"
+    environment:
+      PONDER_RPC_URL_31337: http://anvil:8545
+      LOCAL_START_BLOCK: "0"
+      LOCAL_MODEL_REGISTRY_ADDRESS: "0x5FbDB2315678afecb367f032d93F642f64180aa3"
+      LOCAL_STAKING_POOL_ADDRESS: "0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512"
+      LOCAL_VERIFICATION_ORACLE_ADDRESS: "0x9fE46736679d2D9a65F0992F2272dE9f3c7fa6e0"
+      LOCAL_REWARD_DISTRIBUTOR_ADDRESS: "0xCf7Ed3AccA5a467e9e904C703E8D87F634fB0Fc9"
+      PONDER_DATABASE_URL: postgresql://postgres:postgres@postgres:5432/ponder_dev
     depends_on:
       postgres:
         condition: service_healthy
-    profiles:
-      - indexer
+      deploy:
+        condition: service_completed_successfully
+    restart: on-failure
+
+  # ─── Hospital clients (start with: bash scripts/run-demo.sh) ─────────────────
+
+  hospital-a:
+    image: ${FEDORG_IMAGE:-fedorg}
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["/bin/bash", "-c", ". client/.venv/bin/activate && python -m onchain_fl_client.daemon --server-addr flower:8080 --wallet-key-env CLIENT_PRIVATE_KEY --dataset-path /data/partition_0 --model-type resnet18"]
+    environment:
+      CLIENT_PRIVATE_KEY: "0x5de4111afa1a4b94908f83103eb1f1706367c2e68ca870fc3fb9a804cdab365a"
+      RPC_URL: http://anvil:8545
+      CONTRACTS_FILE: /app/contracts/deployments/31337.json
+    volumes:
+      - ${DATA_PATH:-/tmp/no-data}:/data:ro
+    depends_on:
+      - flower
+    profiles: [demo]
+
+  hospital-b:
+    image: ${FEDORG_IMAGE:-fedorg}
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["/bin/bash", "-c", ". client/.venv/bin/activate && python -m onchain_fl_client.daemon --server-addr flower:8080 --wallet-key-env CLIENT_PRIVATE_KEY --dataset-path /data/partition_1 --model-type resnet18"]
+    environment:
+      CLIENT_PRIVATE_KEY: "0x7c852118294e51e653712a81e05800f419141751be58f605c371e15141b007a6"
+      RPC_URL: http://anvil:8545
+      CONTRACTS_FILE: /app/contracts/deployments/31337.json
+    volumes:
+      - ${DATA_PATH:-/tmp/no-data}:/data:ro
+    depends_on:
+      - flower
+    profiles: [demo]
+
+  hospital-c:
+    image: ${FEDORG_IMAGE:-fedorg}
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["/bin/bash", "-c", ". client/.venv/bin/activate && python -m onchain_fl_client.daemon --server-addr flower:8080 --wallet-key-env CLIENT_PRIVATE_KEY --dataset-path /data/partition_2 --model-type resnet18"]
+    environment:
+      CLIENT_PRIVATE_KEY: "0x47e179ec197488593b187f80a00eb0da91f1b9d0b13f8733639f19c30a34926a"
+      RPC_URL: http://anvil:8545
+      CONTRACTS_FILE: /app/contracts/deployments/31337.json
+    volumes:
+      - ${DATA_PATH:-/tmp/no-data}:/data:ro
+    depends_on:
+      - flower
+    profiles: [demo]
+
+  hospital-d:
+    image: ${FEDORG_IMAGE:-fedorg}
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["/bin/bash", "-c", ". client/.venv/bin/activate && python -m onchain_fl_client.daemon --server-addr flower:8080 --wallet-key-env CLIENT_PRIVATE_KEY --dataset-path /data/partition_3 --model-type resnet18"]
+    environment:
+      CLIENT_PRIVATE_KEY: "0x8b3a350cf5c34c9194ca85829a2df0ec3153be0318b5e2d3348e872092edffba"
+      RPC_URL: http://anvil:8545
+      CONTRACTS_FILE: /app/contracts/deployments/31337.json
+    volumes:
+      - ${DATA_PATH:-/tmp/no-data}:/data:ro
+    depends_on:
+      - flower
+    profiles: [demo]
 
 volumes:
   postgres_data:

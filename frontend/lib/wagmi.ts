@@ -5,7 +5,7 @@ import { injected, metaMask } from "wagmi/connectors";
 export const wagmiConfig = createConfig({
   chains: [baseSepolia],
   connectors: [
-    metaMask(),
+    metaMask({ dappMetadata: { name: "Onchain FL" }, enableAnalytics: false }),
     injected(),
   ],
   transports: {
