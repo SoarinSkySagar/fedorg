@@ -1,6 +1,5 @@
 "use client"
 
-import { useEffect, useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import {
@@ -9,7 +8,7 @@ import {
   RefreshCw,
   Coins,
   PlusCircle,
-  List,
+  ShieldCheck,
 } from "lucide-react"
 import { AccountPill } from "@/components/wallet/account-pill"
 import { ThemeToggle } from "@/components/ui/theme-toggle"
@@ -19,7 +18,6 @@ type NavItem = {
   href: string
   label: string
   icon: React.ElementType
-  ownerOnly?: boolean
 }
 
 const NAV: NavItem[] = [
@@ -27,11 +25,8 @@ const NAV: NavItem[] = [
   { href: "/dashboard/models", label: "Models", icon: BrainCircuit },
   { href: "/dashboard/rounds", label: "Rounds", icon: RefreshCw },
   { href: "/dashboard/rewards", label: "Rewards", icon: Coins },
-]
-
-const OWNER_NAV: NavItem[] = [
-  { href: "/dashboard/owner/models", label: "My Models", icon: List, ownerOnly: true },
-  { href: "/dashboard/owner/models/new", label: "Register Model", icon: PlusCircle, ownerOnly: true },
+  { href: "/onboarding/stake", label: "Stake", icon: ShieldCheck },
+  { href: "/dashboard/owner/models/new", label: "Register Model", icon: PlusCircle },
 ]
 
 export default function DashboardLayout({
@@ -40,14 +35,6 @@ export default function DashboardLayout({
   children: React.ReactNode
 }) {
   const pathname = usePathname()
-  const [role, setRole] = useState<string | null>(null)
-
-  useEffect(() => {
-    setRole(localStorage.getItem("onboarding_role"))
-  }, [])
-
-  const isOwner = role === "owner"
-  const allNav = isOwner ? [...NAV, ...OWNER_NAV] : NAV
 
   return (
     <div className="flex min-h-screen">
@@ -60,7 +47,7 @@ export default function DashboardLayout({
         </div>
 
         <nav className="flex-1 flex flex-col gap-1 p-3 overflow-y-auto">
-          {allNav.map((item) => {
+          {NAV.map((item) => {
             const Icon = item.icon
             const isActive = pathname === item.href
             return (

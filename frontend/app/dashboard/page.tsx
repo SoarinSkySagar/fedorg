@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useRef } from "react"
+import Link from "next/link"
 import { useQuery } from "@tanstack/react-query"
 import { useAccount } from "wagmi"
 import { getClientStats, getActiveModels, getRecentActivity } from "@/lib/graphql"
@@ -9,6 +10,9 @@ import { ContributionsCard } from "@/components/dashboard/contributions-card"
 import { ModelsCard } from "@/components/dashboard/models-card"
 import { BalanceCard } from "@/components/dashboard/balance-card"
 import { ActivityTimeline } from "@/components/dashboard/activity-timeline"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
+import { ShieldCheck, PlusCircle } from "lucide-react"
 import { toast } from "sonner"
 
 export default function DashboardPage() {
@@ -52,6 +56,33 @@ export default function DashboardPage() {
 
   return (
     <div className="flex flex-col gap-6 max-w-7xl mx-auto">
+      {/* Quick actions */}
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base">Quick actions</CardTitle>
+          <CardDescription>Everything you need to participate in the network.</CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-wrap gap-3">
+          <Button asChild>
+            <Link href="/onboarding/stake">
+              <ShieldCheck className="mr-2 size-4" />
+              Stake to participate
+            </Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link href="/dashboard/owner/models/new">
+              <PlusCircle className="mr-2 size-4" />
+              Register a model
+            </Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link href="/dashboard/owner/models">
+              View my models
+            </Link>
+          </Button>
+        </CardContent>
+      </Card>
+
       {/* Status banner */}
       <StatusCard
         activeModels={models?.length ?? 0}
