@@ -19,7 +19,7 @@ contract VerificationOracle is AccessControl, ReentrancyGuard {
     }
 
     StakingPool public immutable stakingPool;
-    uint256 public slashAmount = 100 ether;
+    uint256 public slashAmount = 0.01 ether;
     uint256 public participationLockBlocks = 100;
     uint256 public penaltyLockBlocks = 100;
 

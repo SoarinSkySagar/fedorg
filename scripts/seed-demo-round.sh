@@ -48,7 +48,7 @@ AGGREGATOR_ADDR="0x70997970C51812dc3A010C7d01b50e0d17dc79C8"
 HOSPITAL_KEYS=(
   "0x5de4111afa1a4b94908f83103eb1f1706367c2e68ca870fc3fb9a804cdab365a"
   "0x7c852118294e51e653712a81e05800f419141751be58f605c371e15141b007a6"
-  "0x47e179ec197488593b187f80a00eb0da91f1b9d0b13f8733639f19c30a34926b"
+  "0x47e179ec197488593b187f80a00eb0da91f1b9d0b13f8733639f19c30a34926a"
   "0x8b3a350cf5c34c9194ca85829a2df0ec3153be0318b5e2d3348e872092edffba"
 )
 HOSPITAL_ADDRS=(
@@ -59,7 +59,7 @@ HOSPITAL_ADDRS=(
 )
 HOSPITAL_NAMES=("Hospital A" "Hospital B" "Hospital C" "Hospital D")
 
-STAKE_AMOUNT="0.1ether"
+STAKE_AMOUNT="0.01ether"
 
 # ── Step 0: Prerequisites ────────────────────────────────────────────────────
 echo ""
@@ -83,8 +83,6 @@ if [ "${REDEPLOY}" = "1" ] || [ ! -f "${DEPLOY_JSON}" ]; then
   cd contracts
   DEPLOYER_PRIVATE_KEY="${DEPLOYER_KEY}" \
   AGGREGATOR_ADDRESS="${AGGREGATOR_ADDR}" \
-  BOOTSTRAP_RECIPIENTS="$(IFS=','; echo "${HOSPITAL_ADDRS[*]}")" \
-  BOOTSTRAP_AMOUNT="1000000000000000000000" \
   forge script script/Deploy.s.sol \
     --rpc-url "${ANVIL_RPC}" \
     --broadcast \
@@ -100,13 +98,11 @@ fi
 # Load addresses
 MODEL_REGISTRY=$(jq -r '.ModelRegistry' "${DEPLOY_JSON}")
 STAKING_POOL=$(jq -r '.StakingPool'    "${DEPLOY_JSON}")
-FLT=$(jq -r '.FLT'                     "${DEPLOY_JSON}")
 REWARD_DISTRIBUTOR=$(jq -r '.RewardDistributor' "${DEPLOY_JSON}")
 
 echo ""
 echo -e "  ModelRegistry:     ${CYAN}${MODEL_REGISTRY}${NC}"
 echo -e "  StakingPool:       ${CYAN}${STAKING_POOL}${NC}"
-echo -e "  FLT:               ${CYAN}${FLT}${NC}"
 echo -e "  RewardDistributor: ${CYAN}${REWARD_DISTRIBUTOR}${NC}"
 
 # ── Step 2: Hospital wallets stake native ETH ──────────────────────────────────
@@ -162,16 +158,16 @@ else
   success "Model registered with id=${MODEL_ID}"
 fi
 
-# ── Step 4: Check FLT bootstrap balances ──────────────────────────────────────
+# ── Step 4: Check hospital ETH balances ───────────────────────────────────────
 echo ""
-echo -e "${BOLD}▶ Step 4: Checking FLT token balances…${NC}"
+echo -e "${BOLD}▶ Step 4: Checking hospital ETH balances…${NC}"
 
 for i in "${!HOSPITAL_ADDRS[@]}"; do
   addr="${HOSPITAL_ADDRS[$i]}"
   name="${HOSPITAL_NAMES[$i]}"
-  bal=$(cast call "${FLT}" "balanceOf(address)(uint256)" "${addr}" --rpc-url "${ANVIL_RPC}" 2>/dev/null || echo "0")
-  bal_flt=$(cast from-wei "${bal}" 2>/dev/null || echo "${bal}")
-  info "${name}: ${bal_flt} FLT"
+  bal=$(cast balance "${addr}" --rpc-url "${ANVIL_RPC}")
+  bal_eth=$(cast from-wei "${bal}" 2>/dev/null || echo "${bal}")
+  info "${name}: ${bal_eth} ETH"
 done
 
 # ── Summary ───────────────────────────────────────────────────────────────────

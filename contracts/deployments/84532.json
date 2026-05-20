@@ -1,14 +1,12 @@
 {
-  "FLT": "0x2B239A0C87B7De3B86BADfE97301D84716B19F58",
-  "GVT": "0x392B9B12054C0E4E900752d63a77e1591aBBe234",
-  "ModelRegistry": "0xcbdD0c607A15aE9CD51Aad51E979827382ef737A",
-  "RewardDistributor": "0x73060181a87703C72dB3b147413c80de40576FB8",
-  "StakingPool": "0x289390469925E953545Ccc96a13D0b5408A835c0",
-  "VerificationOracle": "0x0466c58d7955cFdfa9E2070077D2f5E26561b59E",
+  "ModelRegistry": "0xe2c62F7e41cf0e9EfD2c6536c0a1D49fE26BAB7c",
+  "RewardDistributor": "0xaB5a52C30D769A7Eae1474857A6180E71765CBAF",
+  "StakingPool": "0x37041F257Bf8f1E201497Dc0BCDa1ae0d8317992",
+  "VerificationOracle": "0x1d550b555B3a2e124ef611b55965848d6be233a2",
   "aggregator": "0xC0296012Cfbb0e6DF5dA7158B65Dbc46DD9650e0",
-  "bootstrapAmount": 0,
   "chainId": 84532,
   "deployer": "0xC0296012Cfbb0e6DF5dA7158B65Dbc46DD9650e0",
-  "deploymentBlock": 41684459,
-  "network": "baseSepolia"
+  "deploymentBlock": 41754335,
+  "network": "baseSepolia",
+  "rewardSeedAmount": 10000000000000000
 }

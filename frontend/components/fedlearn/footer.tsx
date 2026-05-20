@@ -2,12 +2,10 @@ import Link from "next/link";
 import styles from "./footer.module.css";
 
 const CONTRACTS = [
-  { name: "HospitalRegistry", addr: "0x4a2b9f1c3d8e6b07a2f41e58c90377b1", display: "0x4a2b·9f1c·3d8e·6b07·a2f4·1e58·c903·77b1" },
-  { name: "RoundManager", addr: "0x8c1d0e6254a93b1f9d770a125e6cb48a", display: "0x8c1d·0e62·54a9·3b1f·9d77·0a12·5e6c·b48a" },
-  { name: "ProofOfTraining", addr: "0x12fac5078b3e9d246701a5b8d49c0e7f", display: "0x12fa·c507·8b3e·9d24·6701·a5b8·d49c·0e7f" },
-  { name: "FLT (token)", addr: "0xab397c41d62b0e854f1a9d286c70b3e2", display: "0xab39·7c41·d62b·0e85·4f1a·9d28·6c70·b3e2" },
-  { name: "Treasury", addr: "0x6e025d7c4901a83f1b67c2e908f4de65", display: "0x6e02·5d7c·4901·a83f·1b67·c2e9·08f4·de65" },
-  { name: "Slasher", addr: "0x9d44c1ea7b302c5f80146e9ad52b17c8", display: "0x9d44·c1ea·7b30·2c5f·8014·6e9a·d52b·17c8" },
+  { name: "ModelRegistry", addr: "0xe2c62F7e41cf0e9EfD2c6536c0a1D49fE26BAB7c", display: "0xe2c6·2F7e·41cf·0e9E·fD2c·6536·E26B·AB7c" },
+  { name: "StakingPool", addr: "0x37041F257Bf8f1E201497Dc0BCDa1ae0d8317992", display: "0x3704·1F25·7Bf8·f1E2·0149·7Dc0·d831·7992" },
+  { name: "VerificationOracle", addr: "0x1d550b555B3a2e124ef611b55965848d6be233a2", display: "0x1d55·0b55·5B3a·2e12·4ef6·11b5·be23·3a2" },
+  { name: "RewardDistributor", addr: "0xaB5a52C30D769A7Eae1474857A6180E71765CBAF", display: "0xaB5a·52C3·0D76·9A7E·ae14·7485·765C·BAF" },
 ];
 
 export function FedlearnFooter() {

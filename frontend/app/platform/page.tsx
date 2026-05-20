@@ -99,7 +99,7 @@ export default function PlatformPage() {
                   <div className={s.dataRow}>
                     <span className={`${s.dataGlyph} ${s.dataGlyphUp}`}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
                     <span>Stake balances, reward distribution</span>
-                    <span className={s.dataSz}>FLT</span>
+                    <span className={s.dataSz}>ETH</span>
                   </div>
                   <div className={s.dataRow}>
                     <span className={s.dataGlyph}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" style={{ stroke: "var(--fl-err)" }}><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span>
@@ -323,7 +323,7 @@ export default function PlatformPage() {
                   Receives reward (honest) or loses stake (mismatch).
                 </div>
                 <div className={`${s.potCell} ${s.potCellActive}`}>
-                  <strong>finalizeRound(roundId, accepted[], slashed[])</strong>. Refunds deposits, mints FLT, distributes by data scale.
+                  <strong>distribute(modelId, roundId)</strong>. Pays ETH rewards and redistributes slashed stake by data scale.
                   <span className={s.potTx}>tx · ~120k gas</span>
                 </div>
                 <div className={`${s.potCell} ${s.potCellActive}`}>
@@ -335,8 +335,8 @@ export default function PlatformPage() {
 
             <div className={s.outcomePills}>
               {[
-                { color: "var(--fl-ok)", text: "honest → stake refunded · FLT minted", bg: "rgba(52,211,153,0.05)" },
-                { color: "var(--fl-warn)", text: "no-show → stake refunded · no FLT", bg: "rgba(245,176,66,0.05)" },
+                { color: "var(--fl-ok)", text: "honest → eligible for ETH reward", bg: "rgba(52,211,153,0.05)" },
+                { color: "var(--fl-warn)", text: "no-show → no ETH reward", bg: "rgba(245,176,66,0.05)" },
                 { color: "var(--fl-err)", text: "commit ≠ reveal → stake slashed · 100%", bg: "rgba(248,113,113,0.05)" },
                 { color: "var(--fl-err)", text: "params reject training shape → stake slashed", bg: "rgba(248,113,113,0.05)" },
               ].map((p) => (

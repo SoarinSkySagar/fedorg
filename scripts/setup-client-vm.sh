@@ -26,7 +26,7 @@ pip3 install -e /opt/fedorg/client
 
 # Write env file template
 cat > /opt/fedorg/client/.env.hospital${HOSPITAL_IDX} <<EOF
-CLIENT_PRIVATE_KEY=                        # fund this address with testnet ETH + FLT
+CLIENT_PRIVATE_KEY=                        # fund this address with testnet ETH
 MODEL_REGISTRY_ADDRESS=                    # from deployments/84532.json
 STAKING_POOL_ADDRESS=                      # from deployments/84532.json
 VERIFICATION_ORACLE_ADDRESS=               # from deployments/84532.json
@@ -43,7 +43,7 @@ echo ""
 echo "=== Done. Next steps for Hospital $HOSPITAL_IDX ==="
 echo "1. Edit /opt/fedorg/client/.env.hospital${HOSPITAL_IDX} — fill CLIENT_PRIVATE_KEY and contract addresses"
 echo "2. Fund the wallet with testnet ETH: https://coinbase.com/faucets/base-ethereum-sepolia-faucet"
-echo "3. Fund with FLT: the aggregator will distribute bootstrap FLT after deploy"
+echo "3. Stake 0.01 ETH in StakingPool before starting the client daemon"
 echo "4. Start the daemon:"
 echo "   source /opt/fedorg/client/.env.hospital${HOSPITAL_IDX}"
 echo "   python -m onchain_fl_client.daemon --hospital-id hospital-${HOSPITAL_IDX}"

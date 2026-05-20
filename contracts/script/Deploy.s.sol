@@ -19,7 +19,7 @@ contract Deploy is Script {
             deployerPrivateKey == 0 ? vm.envOr("DEPLOYER_ADDRESS", msg.sender) : vm.addr(deployerPrivateKey);
         address aggregator = vm.envAddress("AGGREGATOR_ADDRESS");
         require(aggregator != address(0), "AGGREGATOR_ADDRESS is zero");
-        uint256 rewardSeedAmount = vm.envOr("REWARD_SEED_AMOUNT", uint256(100 ether));
+        uint256 rewardSeedAmount = vm.envOr("REWARD_SEED_AMOUNT", uint256(1 ether));
         uint256 deploymentBlock = block.number + 1;
 
         if (deployerPrivateKey == 0) {

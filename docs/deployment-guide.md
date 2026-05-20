@@ -121,7 +121,7 @@ Runs Forge contract tests, pytest for server and client, TypeScript type-checks,
 
 ## 3. Deploy Contracts to Base Sepolia
 
-The contracts are already deployed at block 41684459 (2026-05-19). Use this section only for re-deployments or if you need to deploy to a fresh environment.
+The contracts are already deployed at block 41754335 (2026-05-20). Use this section only for re-deployments or if you need to deploy to a fresh environment.
 
 ### 3.1 Set up a Cast keystore (recommended over raw private keys)
 
@@ -173,15 +173,13 @@ On success, addresses are written to `contracts/deployments/84532.json`.
 
 | Contract | Address |
 |----------|---------|
-| ModelRegistry | `0xcbdD0c607A15aE9CD51Aad51E979827382ef737A` |
-| StakingPool | `0x289390469925E953545Ccc96a13D0b5408A835c0` |
-| VerificationOracle | `0x0466c58d7955cFdfa9E2070077D2f5E26561b59E` |
-| RewardDistributor | `0x73060181a87703C72dB3b147413c80de40576FB8` |
-| FLT token | `0x2B239A0C87B7De3B86BADfE97301D84716B19F58` |
-| GVT token | `0x392B9B12054C0E4E900752d63a77e1591aBBe234` |
+| ModelRegistry | `0xe2c62F7e41cf0e9EfD2c6536c0a1D49fE26BAB7c` |
+| StakingPool | `0x37041F257Bf8f1E201497Dc0BCDa1ae0d8317992` |
+| VerificationOracle | `0x1d550b555B3a2e124ef611b55965848d6be233a2` |
+| RewardDistributor | `0xaB5a52C30D769A7Eae1474857A6180E71765CBAF` |
 | Deployer / Aggregator | `0xC0296012Cfbb0e6DF5dA7158B65Dbc46DD9650e0` |
 
-Deployment block: **41684459**
+Deployment block: **41754335**
 
 ### 3.5 Verify contracts on Basescan
 
@@ -242,10 +240,10 @@ Navigate to the service's **Variables** tab and add:
 | `PINATA_API_KEY` | From Pinata dashboard |
 | `PINATA_SECRET_KEY` | From Pinata dashboard |
 | `DATABASE_URL` | PostgreSQL connection string (Railway Postgres plugin URL) |
-| `MODEL_REGISTRY_ADDRESS` | `0xcbdD0c607A15aE9CD51Aad51E979827382ef737A` |
-| `STAKING_POOL_ADDRESS` | `0x289390469925E953545Ccc96a13D0b5408A835c0` |
-| `VERIFICATION_ORACLE_ADDRESS` | `0x0466c58d7955cFdfa9E2070077D2f5E26561b59E` |
-| `REWARD_DISTRIBUTOR_ADDRESS` | `0x73060181a87703C72dB3b147413c80de40576FB8` |
+| `MODEL_REGISTRY_ADDRESS` | `0xe2c62F7e41cf0e9EfD2c6536c0a1D49fE26BAB7c` |
+| `STAKING_POOL_ADDRESS` | `0x37041F257Bf8f1E201497Dc0BCDa1ae0d8317992` |
+| `VERIFICATION_ORACLE_ADDRESS` | `0x1d550b555B3a2e124ef611b55965848d6be233a2` |
+| `REWARD_DISTRIBUTOR_ADDRESS` | `0xaB5a52C30D769A7Eae1474857A6180E71765CBAF` |
 | `BASE_SEPOLIA_RPC_URL` | `https://sepolia.base.org` |
 | `AUTH_SECRET` | 32-byte random string: `openssl rand -base64 32` |
 | `PORT` | `8000` (Railway injects this automatically; set it explicitly as a fallback) |
@@ -302,14 +300,14 @@ railway up --service ponder-indexer
 |----------|-------|
 | `DATABASE_URL` | Same Railway Postgres connection string as the server (or a separate DB) |
 | `PONDER_RPC_URL_84532` | `https://sepolia.base.org` |
-| `MODEL_REGISTRY_ADDRESS` | `0xcbdD0c607A15aE9CD51Aad51E979827382ef737A` |
-| `STAKING_POOL_ADDRESS` | `0x289390469925E953545Ccc96a13D0b5408A835c0` |
-| `VERIFICATION_ORACLE_ADDRESS` | `0x0466c58d7955cFdfa9E2070077D2f5E26561b59E` |
-| `REWARD_DISTRIBUTOR_ADDRESS` | `0x73060181a87703C72dB3b147413c80de40576FB8` |
-| `START_BLOCK` | `41684459` |
+| `MODEL_REGISTRY_ADDRESS` | `0xe2c62F7e41cf0e9EfD2c6536c0a1D49fE26BAB7c` |
+| `STAKING_POOL_ADDRESS` | `0x37041F257Bf8f1E201497Dc0BCDa1ae0d8317992` |
+| `VERIFICATION_ORACLE_ADDRESS` | `0x1d550b555B3a2e124ef611b55965848d6be233a2` |
+| `REWARD_DISTRIBUTOR_ADDRESS` | `0xaB5a52C30D769A7Eae1474857A6180E71765CBAF` |
+| `START_BLOCK` | `41754335` |
 | `PORT` | `42069` |
 
-`START_BLOCK=41684459` is critical. Setting it to 0 causes Ponder to scan from genesis, which will take hours and produce incorrect data on Base Sepolia.
+`START_BLOCK=41754335` is critical. Setting it to 0 causes Ponder to scan from genesis, which will take hours and produce incorrect data on Base Sepolia.
 
 The indexer exposes port 42069 with a GraphQL endpoint at `/graphql`. Railway provides a public HTTPS URL — note it for the frontend `NEXT_PUBLIC_INDEXER_GRAPHQL_URL`.
 
@@ -320,7 +318,7 @@ curl https://<your-indexer-url>/health
 # Expected: 200 OK
 ```
 
-The Railway healthcheck (`healthcheckPath = "/health"`, timeout 60 s) allows extra time for Ponder's initial sync. Monitor logs in the Railway dashboard to confirm the indexer is processing blocks from 41684459 onward.
+The Railway healthcheck (`healthcheckPath = "/health"`, timeout 60 s) allows extra time for Ponder's initial sync. Monitor logs in the Railway dashboard to confirm the indexer is processing blocks from 41754335 onward.
 
 ---
 
@@ -359,10 +357,10 @@ Navigate to the project's **Settings** > **Environment Variables** and add all `
 | `NEXT_PUBLIC_INDEXER_GRAPHQL_URL` | Railway indexer URL + `/graphql` |
 | `NEXT_PUBLIC_BASE_SEPOLIA_RPC_URL` | `https://sepolia.base.org` |
 | `NEXT_PUBLIC_BASESCAN_URL` | `https://sepolia.basescan.org` |
-| `NEXT_PUBLIC_MODEL_REGISTRY_ADDRESS` | `0xcbdD0c607A15aE9CD51Aad51E979827382ef737A` |
-| `NEXT_PUBLIC_STAKING_POOL_ADDRESS` | `0x289390469925E953545Ccc96a13D0b5408A835c0` |
-| `NEXT_PUBLIC_VERIFICATION_ORACLE_ADDRESS` | `0x0466c58d7955cFdfa9E2070077D2f5E26561b59E` |
-| `NEXT_PUBLIC_REWARD_DISTRIBUTOR_ADDRESS` | `0x73060181a87703C72dB3b147413c80de40576FB8` |
+| `NEXT_PUBLIC_MODEL_REGISTRY_ADDRESS` | `0xe2c62F7e41cf0e9EfD2c6536c0a1D49fE26BAB7c` |
+| `NEXT_PUBLIC_STAKING_POOL_ADDRESS` | `0x37041F257Bf8f1E201497Dc0BCDa1ae0d8317992` |
+| `NEXT_PUBLIC_VERIFICATION_ORACLE_ADDRESS` | `0x1d550b555B3a2e124ef611b55965848d6be233a2` |
+| `NEXT_PUBLIC_REWARD_DISTRIBUTOR_ADDRESS` | `0xaB5a52C30D769A7Eae1474857A6180E71765CBAF` |
 | `AUTH_SECRET` | Same 32-byte random string used in the server |
 
 `NEXT_PUBLIC_*` variables are embedded at build time. Any change to these values requires a new build and deploy.
@@ -389,10 +387,10 @@ Run through each item after every deployment to production.
 
 | Contract | Basescan link |
 |----------|--------------|
-| ModelRegistry | https://sepolia.basescan.org/address/0xcbdD0c607A15aE9CD51Aad51E979827382ef737A |
-| StakingPool | https://sepolia.basescan.org/address/0x289390469925E953545Ccc96a13D0b5408A835c0 |
-| VerificationOracle | https://sepolia.basescan.org/address/0x0466c58d7955cFdfa9E2070077D2f5E26561b59E |
-| RewardDistributor | https://sepolia.basescan.org/address/0x73060181a87703C72dB3b147413c80de40576FB8 |
+| ModelRegistry | https://sepolia.basescan.org/address/0xe2c62F7e41cf0e9EfD2c6536c0a1D49fE26BAB7c |
+| StakingPool | https://sepolia.basescan.org/address/0x37041F257Bf8f1E201497Dc0BCDa1ae0d8317992 |
+| VerificationOracle | https://sepolia.basescan.org/address/0x1d550b555B3a2e124ef611b55965848d6be233a2 |
+| RewardDistributor | https://sepolia.basescan.org/address/0xaB5a52C30D769A7Eae1474857A6180E71765CBAF |
 
 ### 7.2 Smoke-test the server health endpoint
 
@@ -414,7 +412,7 @@ If sign-in fails, check that `AUTH_SECRET` is set and identical in both the serv
 ### 7.4 Confirm the indexer is picking up events from the correct start block
 
 1. Open the Railway dashboard for the `ponder-indexer` service and view logs.
-2. Confirm a log line like `Syncing from block 41684459` appears near startup. Any block number lower than 41684459 means `START_BLOCK` is misconfigured.
+2. Confirm a log line like `Syncing from block 41754335` appears near startup. Any block number lower than 41754335 means `START_BLOCK` is misconfigured.
 3. Query the GraphQL endpoint to verify data is being indexed:
 
 ```bash
@@ -495,4 +493,4 @@ If the indexer has indexed stale or incorrect data (e.g., after a contract re-de
 2. Drop and recreate the Ponder database schema, or point the indexer at a fresh database.
 3. Restart the indexer service. Ponder will begin syncing from `START_BLOCK`.
 
-Note: a full re-sync from block 41684459 to the current head on Base Sepolia can take 10–30 minutes depending on event density and RPC rate limits.
+Note: a full re-sync from block 41754335 to the current head on Base Sepolia can take 10–30 minutes depending on event density and RPC rate limits.

@@ -81,21 +81,21 @@ async def test_init_db_creates_parent_dirs() -> None:
 
 def test_check_stake_passes_when_sufficient() -> None:
     wallet = MagicMock()
-    wallet.check_stake.return_value = 200 * 10**18
-    _check_stake(wallet, min_stake_wei=100 * 10**18)  # should not raise
+    wallet.check_stake.return_value = 2 * 10**16
+    _check_stake(wallet, min_stake_wei=10**16)  # should not raise
 
 
 def test_check_stake_raises_system_exit_when_insufficient() -> None:
     wallet = MagicMock()
-    wallet.check_stake.return_value = 50 * 10**18
+    wallet.check_stake.return_value = 5 * 10**15
     with pytest.raises(SystemExit, match="below minimum"):
-        _check_stake(wallet, min_stake_wei=100 * 10**18)
+        _check_stake(wallet, min_stake_wei=10**16)
 
 
 def test_check_stake_passes_on_exact_threshold() -> None:
     wallet = MagicMock()
-    wallet.check_stake.return_value = 100 * 10**18
-    _check_stake(wallet, min_stake_wei=100 * 10**18)
+    wallet.check_stake.return_value = 10**16
+    _check_stake(wallet, min_stake_wei=10**16)
 
 
 # ---------------------------------------------------------------------------

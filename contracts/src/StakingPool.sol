@@ -10,7 +10,7 @@ contract StakingPool is AccessControl, ReentrancyGuard {
     bytes32 public constant ORACLE_ROLE = keccak256("ORACLE_ROLE");
     bytes32 public constant SLASH_DRAIN_ROLE = keccak256("SLASH_DRAIN_ROLE");
 
-    uint256 public minStake = 100 ether;
+    uint256 public minStake = 0.01 ether;
     uint256 public slashPool;
 
     mapping(address client => uint256 amount) public stakes;

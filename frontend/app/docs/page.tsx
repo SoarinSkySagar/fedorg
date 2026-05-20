@@ -178,10 +178,10 @@ export default function DocsPage() {
             </div>
 
             <h2 className={s.docH2} id="deposit">3. Deposit testnet funds</h2>
-            <p className={s.docP}>Participation requires a refundable deposit denominated in FLT. On testnet the deposit is sourced from the faucet:</p>
+            <p className={s.docP}>Participation requires a refundable deposit denominated in native ETH. On testnet the deposit is sourced from a Base Sepolia faucet:</p>
             <div className={s.docCode}>
               <div className={s.docCodeHead}><span>shell</span><button className={s.copyBtn}>copy</button></div>
-              <pre className={s.docPre}><span className={s.dcPr}>$</span>{" fedlearn faucet --amount "}<span className={s.dcN}>500</span>{"\n"}<span className={s.dcOk}>{"→ 500 FLT credited · tx 0xa3f1·…·c842\n\n"}</span><span className={s.dcPr}>$</span>{" fedlearn stake deposit --amount "}<span className={s.dcN}>200</span>{"\n"}<span className={s.dcOk}>→ Deposit confirmed · stake balance 200 FLT</span></pre>
+              <pre className={s.docPre}><span className={s.dcPr}>$</span>{" fedlearn stake deposit --amount "}<span className={s.dcN}>0.01</span>{" ETH\n"}<span className={s.dcOk}>→ Deposit confirmed · stake balance 0.01 ETH</span></pre>
             </div>
 
             <h2 className={s.docH2} id="run">4. Run a training round</h2>
@@ -190,7 +190,7 @@ export default function DocsPage() {
             </p>
             <div className={s.docCode}>
               <div className={s.docCodeHead}><span>shell</span><button className={s.copyBtn}>copy</button></div>
-              <pre className={s.docPre}><span className={s.dcPr}>$</span>{" fedlearn join --model "}<span className={s.dcS}>chexnet-qs</span>{"\n"}<span className={s.dcOk}>{"→ Joined chexnet-qs · round 241 starts in 14 min\n\n"}</span><span className={s.dcPr}>$</span>{" fedlearn run --data "}<span className={s.dcS}>~/.fedlearn/data/chexpert-qs</span>{"\n"}<span className={s.dcOk}>{"[01/03] pulled global model · 27.4 MB · CID Qm...\n[02/03] training · epoch 1/3 · loss 0.612\n[02/03] training · epoch 2/3 · loss 0.481\n[02/03] training · epoch 3/3 · loss 0.394\n[03/03] PoT committed · 0x12fa·…·0e7f\n[03/03] update posted · 27.4 MB · CID Qm...\n\nRound 241 complete · +12.4 FLT earned"}</span></pre>
+              <pre className={s.docPre}><span className={s.dcPr}>$</span>{" fedlearn join --model "}<span className={s.dcS}>chexnet-qs</span>{"\n"}<span className={s.dcOk}>{"→ Joined chexnet-qs · round 241 starts in 14 min\n\n"}</span><span className={s.dcPr}>$</span>{" fedlearn run --data "}<span className={s.dcS}>~/.fedlearn/data/chexpert-qs</span>{"\n"}<span className={s.dcOk}>{"[01/03] pulled global model · 27.4 MB · CID Qm...\n[02/03] training · epoch 1/3 · loss 0.612\n[02/03] training · epoch 2/3 · loss 0.481\n[02/03] training · epoch 3/3 · loss 0.394\n[03/03] PoT committed · 0x12fa·…·0e7f\n[03/03] update posted · 27.4 MB · CID Qm...\n\nRound 241 complete · +0.01 ETH earned"}</span></pre>
             </div>
 
             <h2 className={s.docH2} id="next">Where to next</h2>

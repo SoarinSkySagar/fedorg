@@ -46,8 +46,9 @@ contract RewardDistributorTest is Test {
 
         rewardDistributor.distribute(modelId, 1);
 
-        assertEq(alice.balance, 25 ether);
-        assertEq(bob.balance, 75 ether);
+        uint256 totalReward = rewardDistributor.roundReward();
+        assertEq(alice.balance, totalReward / 4);
+        assertEq(bob.balance, totalReward - (totalReward / 4));
         assertEq(carol.balance, 0);
         assertTrue(rewardDistributor.distributed(modelId, 1));
     }
@@ -109,8 +110,10 @@ contract RewardDistributorTest is Test {
 
         rewardDistributor.distribute(modelId, 1);
 
-        assertEq(alice.balance, 33.333333333333333333 ether);
-        assertEq(bob.balance, 66.666666666666666667 ether);
+        uint256 totalReward = rewardDistributor.roundReward();
+        uint256 aliceReward = totalReward / 3;
+        assertEq(alice.balance, aliceReward);
+        assertEq(bob.balance, totalReward - aliceReward);
         assertEq(carol.balance, 0);
     }
 
@@ -134,7 +137,7 @@ contract RewardDistributorTest is Test {
 
         rewardDistributor.distribute(modelId, 1);
 
-        assertEq(alice.balance - beforeAlice, 200 ether);
+        assertEq(alice.balance - beforeAlice, rewardDistributor.roundReward() + verificationOracle.slashAmount());
         assertEq(bob.balance, 0);
         assertEq(stakingPool.slashPool(), 0);
         assertEq(stakingPool.slashPoolByRound(modelId, 1), 0);

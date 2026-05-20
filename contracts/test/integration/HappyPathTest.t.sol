@@ -48,21 +48,22 @@ contract HappyPathTest is Test {
         vm.prank(aggregatorAddress);
         modelRegistry.commitRound(modelId, "QmTestCID", participants, sizes, signature);
 
+        uint256 totalReward = rewardDistributor.roundReward();
         uint256[] memory expectedAmounts = new uint256[](4);
-        expectedAmounts[0] = 20 ether;
-        expectedAmounts[1] = 40 ether;
-        expectedAmounts[2] = 30 ether;
-        expectedAmounts[3] = 10 ether;
+        expectedAmounts[0] = (totalReward * 100) / 500;
+        expectedAmounts[1] = (totalReward * 200) / 500;
+        expectedAmounts[2] = (totalReward * 150) / 500;
+        expectedAmounts[3] = totalReward - expectedAmounts[0] - expectedAmounts[1] - expectedAmounts[2];
 
         vm.expectEmit(true, true, false, true, address(rewardDistributor));
         emit RewardDistributed(modelId, 1, participants, expectedAmounts);
 
         rewardDistributor.distribute(modelId, 1);
 
-        assertEq(alice.balance, 20 ether);
-        assertEq(bob.balance, 40 ether);
-        assertEq(carol.balance, 30 ether);
-        assertEq(dave.balance, 10 ether);
+        assertEq(alice.balance, expectedAmounts[0]);
+        assertEq(bob.balance, expectedAmounts[1]);
+        assertEq(carol.balance, expectedAmounts[2]);
+        assertEq(dave.balance, expectedAmounts[3]);
     }
 
     function testRoundWithSlashing() public {
@@ -85,10 +86,10 @@ contract HappyPathTest is Test {
         vm.prank(aggregatorAddress);
         modelRegistry.commitRound(modelId, "QmTestCID", participants, sizes, signature);
 
-        uint256 totalReward = 200 ether;
+        uint256 totalReward = rewardDistributor.roundReward() + verificationOracle.slashAmount();
         uint256 aliceReward = (totalReward * 100) / 350;
         uint256 bobReward = (totalReward * 200) / 350;
-        uint256 daveReward = 200 ether - aliceReward - bobReward;
+        uint256 daveReward = totalReward - aliceReward - bobReward;
 
         address[] memory recipients = new address[](3);
         recipients[0] = alice;
@@ -123,9 +124,10 @@ contract HappyPathTest is Test {
     }
 
     function _fundAndStake(address client) private {
-        vm.deal(client, 100 ether);
+        uint256 amount = stakingPool.minStake();
+        vm.deal(client, amount);
         vm.prank(client);
-        stakingPool.stake{value: 100 ether}();
+        stakingPool.stake{value: amount}();
     }
 
     function _registerModel() private returns (uint256 modelId) {

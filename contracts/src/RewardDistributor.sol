@@ -15,7 +15,7 @@ contract RewardDistributor is AccessControl, ReentrancyGuard {
     VerificationOracle public immutable verificationOracle;
     StakingPool public immutable stakingPool;
 
-    uint256 public roundReward = 100 ether;
+    uint256 public roundReward = 0.01 ether;
     mapping(uint256 modelId => mapping(uint256 roundId => bool status)) public distributed;
 
     event RewardDistributed(uint256 indexed modelId, uint256 indexed roundId, address[] recipients, uint256[] amounts);

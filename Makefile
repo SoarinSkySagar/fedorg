@@ -13,7 +13,7 @@ endif
 
 # ─── Tool aliases ──────────────────────────────────────────────────────────────
 
-PYTHON ?= $(shell command -v python3.11 2>/dev/null || echo python3.11)
+PYTHON ?= $(shell python3.11 -c 'import os, sys; print(os.path.realpath(sys.executable))' 2>/dev/null || echo python3.11)
 PNPM   ?= pnpm
 FORGE  ?= forge
 CAST   ?= cast
@@ -23,13 +23,11 @@ CAST   ?= cast
 ANVIL_RPC                  ?= http://127.0.0.1:8545
 ANVIL_PRIVATE_KEY          ?= 0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80
 ANVIL_AGGREGATOR_ADDRESS   ?= 0x70997970C51812dc3A010C7d01b50e0d17dc79C8
-ANVIL_BOOTSTRAP_RECIPIENTS ?= 0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC,0x90F79bf6EB2c4f870365E785982E1f101E93b906,0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65,0x9965507D1a55bcC2695C58ba16FB37d819B0A4dc
-ANVIL_BOOTSTRAP_AMOUNT     ?= 1000000000000000000000
 
 # ─── Misc ─────────────────────────────────────────────────────────────────────
 
 PID_DIR   := .make-pids
-CONTRACTS := FLT GVT ModelRegistry StakingPool VerificationOracle RewardDistributor
+CONTRACTS := ModelRegistry StakingPool VerificationOracle RewardDistributor
 
 # ─── Reusable macros ──────────────────────────────────────────────────────────
 
@@ -96,24 +94,29 @@ setup-env: ## Copy .env.example → .env (idempotent; never overwrites existing 
 ##@ Dev
 
 .PHONY: dev services-up services-down services-restart services-logs
-.PHONY: dev-frontend dev-server dev-indexer dev-client
+.PHONY: dev-frontend dev-server dev-indexer dev-flower dev-client
 .PHONY: dev-services-start dev-services-stop start
 
-start: ## Start frontend + server + indexer together (foreground; Ctrl-C stops all three)
+start: ## Start frontend + server + Flower + indexer together (foreground; Ctrl-C stops all)
 	@test -f server/.venv/bin/activate \
 	  || { echo "ERROR: server/.venv not found. Run 'make setup-python' first."; exit 1; }
+	@nc -z 127.0.0.1 5432 >/dev/null 2>&1 \
+	  || { echo "ERROR: Postgres is not reachable. Run 'make services-up' first."; exit 1; }
 	@echo ""
 	@echo "  Starting  frontend  → http://localhost:3000"
 	@echo "  Starting  server    → http://localhost:8000"
+	@echo "  Starting  Flower    → localhost:8080"
 	@echo "  Starting  indexer   → http://localhost:42069/graphql"
 	@echo ""
-	@echo "  Press Ctrl-C to stop all three."
+	@echo "  Press Ctrl-C to stop all processes."
 	@echo ""
 	@trap 'kill 0' EXIT INT TERM; \
 	  (cd frontend && $(PNPM) dev 2>&1 | sed 's/^/[frontend] /') & \
 	  (cd indexer  && $(PNPM) dev 2>&1 | sed 's/^/[indexer]  /') & \
 	  (. server/.venv/bin/activate && cd server && \
-	    uvicorn src.main:app --host 0.0.0.0 --port 8000 --reload 2>&1 | sed 's/^/[server]   /') & \
+	    python -m onchain_fl_server.flower --model-id $${MODEL_ID:-0} --num-rounds $${NUM_ROUNDS:-50} --min-clients $${MIN_CLIENTS:-4} 2>&1 | sed 's/^/[flower]   /') & \
+	  (. server/.venv/bin/activate && cd server && \
+	    uvicorn onchain_fl_server.api.app:app --host 0.0.0.0 --port 8000 --reload 2>&1 | sed 's/^/[server]   /') & \
 	  wait
 
 dev: services-up deploy-local dev-services-start ## Bring up the full local stack (services + contracts + all dev processes)
@@ -121,6 +124,7 @@ dev: services-up deploy-local dev-services-start ## Bring up the full local stac
 	@echo "✓ Full dev stack running."
 	@echo "  Frontend : http://localhost:3000"
 	@echo "  Server   : http://localhost:8000"
+	@echo "  Flower   : localhost:8080"
 	@echo "  Indexer  : http://localhost:42069/graphql"
 	@echo ""
 	@echo "  Stop background processes with: make dev-services-stop"
@@ -134,6 +138,7 @@ services-up: ## Start Postgres, IPFS, and Anvil via docker compose; waits for he
 	  echo -n "."; sleep 2; \
 	done; \
 	echo ""; echo "ERROR: Postgres did not become healthy in time"; exit 1
+	@docker compose exec -T postgres sh -c 'psql -U postgres -tAc "SELECT 1 FROM pg_database WHERE datname = '\''ponder_dev'\''" | grep -q 1 || createdb -U postgres ponder_dev'
 
 services-down: ## Stop all docker compose services
 	docker compose down
@@ -150,10 +155,19 @@ dev-server: ## Start FastAPI aggregator with live reload (foreground; http://loc
 	@test -f server/.venv/bin/activate \
 	  || { echo "ERROR: server/.venv not found. Run 'make setup-python' first."; exit 1; }
 	. server/.venv/bin/activate && cd server \
-	  && uvicorn src.main:app --host 0.0.0.0 --port 8000 --reload
+	  && uvicorn onchain_fl_server.api.app:app --host 0.0.0.0 --port 8000 --reload
 
 dev-indexer: ## Start Ponder indexer in dev mode (foreground; http://localhost:42069)
 	cd indexer && $(PNPM) dev
+
+dev-flower: ## Start Flower aggregation server (foreground; localhost:8080)
+	@test -f server/.venv/bin/activate \
+	  || { echo "ERROR: server/.venv not found. Run 'make setup-python' first."; exit 1; }
+	. server/.venv/bin/activate && cd server \
+	  && python -m onchain_fl_server.flower \
+	    --model-id $${MODEL_ID:-0} \
+	    --num-rounds $${NUM_ROUNDS:-50} \
+	    --min-clients $${MIN_CLIENTS:-4}
 
 dev-client: ## Start a single hospital client daemon (requires CLIENT_PRIVATE_KEY and DATASET_PATH in env)
 	$(call require_env,CLIENT_PRIVATE_KEY)
@@ -172,10 +186,17 @@ dev-services-start: ## Launch server, indexer, and frontend as background proces
 	@(cd frontend && $(PNPM) dev >> /tmp/onchain-fl-frontend.log 2>&1) & echo $$! > $(PID_DIR)/frontend.pid
 	@echo "  Starting indexer (Ponder)…"
 	@(cd indexer && $(PNPM) dev >> /tmp/onchain-fl-indexer.log 2>&1) & echo $$! > $(PID_DIR)/indexer.pid
+	@echo "  Starting Flower…"
+	@(. server/.venv/bin/activate && cd server \
+	  && python -m onchain_fl_server.flower \
+	    --model-id $${MODEL_ID:-0} \
+	    --num-rounds $${NUM_ROUNDS:-50} \
+	    --min-clients $${MIN_CLIENTS:-4} >> /tmp/onchain-fl-flower.log 2>&1) & \
+	  echo $$! > $(PID_DIR)/flower.pid
 	@if [ -f server/.venv/bin/activate ]; then \
 	  echo "  Starting server (uvicorn)…"; \
 	  (. server/.venv/bin/activate && cd server \
-	    && uvicorn src.main:app --host 0.0.0.0 --port 8000 >> /tmp/onchain-fl-server.log 2>&1) & \
+	    && uvicorn onchain_fl_server.api.app:app --host 0.0.0.0 --port 8000 >> /tmp/onchain-fl-server.log 2>&1) & \
 	  echo $$! > $(PID_DIR)/server.pid; \
 	else \
 	  echo "  Skipping server — run 'make setup-python' to enable it."; \
@@ -213,8 +234,6 @@ deploy-local: ## Deploy contracts to local Anvil; writes contracts/deployments/3
 	cd contracts && \
 	  DEPLOYER_PRIVATE_KEY="$(ANVIL_PRIVATE_KEY)" \
 	  AGGREGATOR_ADDRESS="$(ANVIL_AGGREGATOR_ADDRESS)" \
-	  BOOTSTRAP_RECIPIENTS="$(ANVIL_BOOTSTRAP_RECIPIENTS)" \
-	  BOOTSTRAP_AMOUNT="$(ANVIL_BOOTSTRAP_AMOUNT)" \
 	  $(FORGE) script script/Deploy.s.sol \
 	    --rpc-url "$(ANVIL_RPC)" \
 	    --broadcast

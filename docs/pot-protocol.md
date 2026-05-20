@@ -255,7 +255,7 @@ Slashed ETH is held by `StakingPool` and accounted by:
 The slash amount defaults to:
 
 ```text
-slashAmount = 100 ether
+slashAmount = 0.01 ether
 ```
 
 Semantics:

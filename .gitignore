@@ -34,3 +34,6 @@ ponder.db
 # Logs
 *.log
 .vercel
+
+# Local demo scripts (may contain private keys)
+scripts/run-demo.sh

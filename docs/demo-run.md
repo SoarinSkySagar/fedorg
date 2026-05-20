@@ -7,21 +7,21 @@ This document records the live end-to-end demonstration run on Base Sepolia.
 | Role | Host | Account address | ETH staked |
 |---|---|---|---|
 | Aggregator | Railway (aggregator.onchain-fl.app) | `0xC0296012Cfbb0e6DF5dA7158B65Dbc46DD9650e0` | N/A |
-| Hospital 1 | DigitalOcean droplet NYC1 | `0x…` | 100 ETH |
-| Hospital 2 | DigitalOcean droplet NYC1 | `0x…` | 100 ETH |
-| Hospital 3 | DigitalOcean droplet SFO3 | `0x…` | 100 ETH |
-| Hospital 4 | DigitalOcean droplet SFO3 | `0x…` | 100 ETH |
+| Hospital 1 | DigitalOcean droplet NYC1 | `0x…` | 0.01 ETH |
+| Hospital 2 | DigitalOcean droplet NYC1 | `0x…` | 0.01 ETH |
+| Hospital 3 | DigitalOcean droplet SFO3 | `0x…` | 0.01 ETH |
+| Hospital 4 | DigitalOcean droplet SFO3 | `0x…` | 0.01 ETH |
 
 ## Contract addresses (Base Sepolia, chainId 84532)
 
-Deployment block: 41684459 (2026-05-19). Source of truth: `contracts/deployments/84532.json`.
+Deployment block: 41754335 (2026-05-20). Source of truth: `contracts/deployments/84532.json`.
 
 | Contract | Address |
 |---|---|
-| ModelRegistry | `0xcbdD0c607A15aE9CD51Aad51E979827382ef737A` |
-| StakingPool | `0x289390469925E953545Ccc96a13D0b5408A835c0` |
-| VerificationOracle | `0x0466c58d7955cFdfa9E2070077D2f5E26561b59E` |
-| RewardDistributor | `0x73060181a87703C72dB3b147413c80de40576FB8` |
+| ModelRegistry | `0xe2c62F7e41cf0e9EfD2c6536c0a1D49fE26BAB7c` |
+| StakingPool | `0x37041F257Bf8f1E201497Dc0BCDa1ae0d8317992` |
+| VerificationOracle | `0x1d550b555B3a2e124ef611b55965848d6be233a2` |
+| RewardDistributor | `0xaB5a52C30D769A7Eae1474857A6180E71765CBAF` |
 
 ## Key transaction hashes
 
@@ -64,7 +64,7 @@ Target: < $20 total in testnet equivalent.
 Round TBD: Hospital TBD submitted incorrect PoT (lazy client simulation).
 - PoT hash mismatch detected by aggregator
 - `VerificationOracle.reportInvalid()` called
-- 100 ETH slashed from Hospital TBD
+- 0.01 ETH slashed from Hospital TBD
 - Tx: `0x…`
 
 ## Screenshots

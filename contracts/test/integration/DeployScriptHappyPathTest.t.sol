@@ -56,9 +56,10 @@ contract DeployScriptHappyPathTest is Test {
         address[] memory participants = _participants();
         uint256[] memory sizes = _sizes();
         for (uint256 i = 0; i < participants.length; i++) {
-            vm.deal(participants[i], 100 ether);
+            uint256 amount = stakingPool.minStake();
+            vm.deal(participants[i], amount);
             vm.prank(participants[i]);
-            stakingPool.stake{value: 100 ether}();
+            stakingPool.stake{value: amount}();
         }
 
         string memory architecture = "ResNet18";
@@ -79,10 +80,16 @@ contract DeployScriptHappyPathTest is Test {
 
         rewardDistributor.distribute(modelId, 1);
 
-        assertEq(alice.balance, 20 ether);
-        assertEq(bob.balance, 40 ether);
-        assertEq(carol.balance, 30 ether);
-        assertEq(dave.balance, 10 ether);
+        uint256 totalReward = rewardDistributor.roundReward();
+        uint256 aliceReward = (totalReward * 100) / 500;
+        uint256 bobReward = (totalReward * 200) / 500;
+        uint256 carolReward = (totalReward * 150) / 500;
+        uint256 daveReward = totalReward - aliceReward - bobReward - carolReward;
+
+        assertEq(alice.balance, aliceReward);
+        assertEq(bob.balance, bobReward);
+        assertEq(carol.balance, carolReward);
+        assertEq(dave.balance, daveReward);
         assertEq(rewardDistributor.distributed(modelId, 1), true);
         assertEq(stakingPool.slashPoolByRound(modelId, 1), 0);
 

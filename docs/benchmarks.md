@@ -3,7 +3,7 @@
 Prepared from code analysis and on-chain data. Sections that require the live demo run are marked `[TBD — fill after demo run]`.
 
 Network: Base Sepolia (chainId 84532)
-Deployment block: 41684459 (2026-05-19)
+Deployment block: 41754335 (2026-05-20)
 
 ---
 

@@ -562,7 +562,7 @@ curl "http://localhost:42069/api/client-leaderboard?limit=10"
       "slashed_count": "0",
       "total_dataset_size": "144000",
       "total_rewards_wei": "2400000000000000000",
-      "current_stake_wei": "1000000000000000000"
+      "current_stake_wei": "10000000000000000"
     }
   ]
 }

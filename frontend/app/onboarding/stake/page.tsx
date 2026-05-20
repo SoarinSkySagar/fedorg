@@ -21,7 +21,7 @@ const INITIAL_STEPS: Step[] = [
   { label: "Finalising your deposit…", status: "pending" },
 ]
 
-const STAKE_AMOUNT_ETH = "100"
+const STAKE_AMOUNT_ETH = "0.01"
 const stakeAmount = parseEther(STAKE_AMOUNT_ETH)
 const stakeUsd = formatUsdFromEth(STAKE_AMOUNT_ETH)
 
