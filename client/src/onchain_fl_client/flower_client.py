@@ -67,12 +67,12 @@ class FLClient(NumPyClient):
           - pot_tx: on-chain tx hash (or "" if already committed)
           - client_address: committing account address
         """
-        model_id = int(config.get("model_id", 0))
-        round_id = int(config.get("round_id", 0))
-        if model_id <= 0:
-            raise ValueError("Flower fit config must include a positive model_id")
-        if round_id <= 0:
-            raise ValueError("Flower fit config must include a positive round_id")
+        if "model_id" not in config:
+            raise ValueError("Flower fit config must include model_id")
+        if "round_id" not in config:
+            raise ValueError("Flower fit config must include round_id")
+        model_id = int(config["model_id"])
+        round_id = int(config["round_id"])
 
         self._trainer.set_parameters(parameters)
 

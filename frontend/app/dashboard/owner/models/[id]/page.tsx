@@ -248,102 +248,30 @@ export default function OwnerModelManagePage({
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Start a new round</DialogTitle>
+            <DialogTitle>Start training rounds</DialogTitle>
             <DialogDescription>
-              Configure this training round. All settings are recorded on-chain.
+              Rounds are coordinated by the Flower aggregation server. Run this command in a terminal to start 50 rounds for this model.
             </DialogDescription>
           </DialogHeader>
 
-          <form
-            id="start-round-form"
-            onSubmit={handleSubmit(onStartRound)}
-            className="flex flex-col gap-4"
-          >
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="targetAccuracy">Target accuracy (0–1)</Label>
-              <Input
-                id="targetAccuracy"
-                type="number"
-                step="0.01"
-                min={0}
-                max={1}
-                placeholder="0.85"
-                {...register("targetAccuracy", { valueAsNumber: true })}
-                aria-invalid={!!errors.targetAccuracy}
-              />
-              {errors.targetAccuracy && (
-                <p className="text-sm text-destructive">
-                  {errors.targetAccuracy.message}
-                </p>
-              )}
-            </div>
-
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="numParticipants">
-                Number of participants (2–100)
-              </Label>
-              <Input
-                id="numParticipants"
-                type="number"
-                min={2}
-                max={100}
-                placeholder="10"
-                {...register("numParticipants", { valueAsNumber: true })}
-                aria-invalid={!!errors.numParticipants}
-              />
-              {errors.numParticipants && (
-                <p className="text-sm text-destructive">
-                  {errors.numParticipants.message}
-                </p>
-              )}
-            </div>
-
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="localEpochs">Local training epochs</Label>
-              <Input
-                id="localEpochs"
-                type="number"
-                min={1}
-                placeholder="5"
-                {...register("localEpochs", { valueAsNumber: true })}
-                aria-invalid={!!errors.localEpochs}
-              />
-              {errors.localEpochs && (
-                <p className="text-sm text-destructive">
-                  {errors.localEpochs.message}
-                </p>
-              )}
-            </div>
-
-            {txError && (
-              <div className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
-                <AlertCircle className="size-4 shrink-0 mt-0.5" />
-                <span>{txError}</span>
-              </div>
-            )}
-          </form>
+          <div className="flex flex-col gap-3">
+            <p className="text-sm text-muted-foreground">
+              Make sure hospital client daemons are running first (<code className="text-xs bg-muted px-1 py-0.5 rounded">bash scripts/run-demo.sh</code>), then run:
+            </p>
+            <pre className="rounded-md bg-muted px-4 py-3 text-xs font-mono overflow-x-auto whitespace-pre-wrap break-all">
+{`. server/.venv/bin/activate && python -m onchain_fl_server.flower \\
+  --model-id ${id} \\
+  --num-rounds 50 \\
+  --min-clients 4`}
+            </pre>
+            <p className="text-sm text-muted-foreground">
+              The aggregator will commit each round on-chain automatically after aggregation. Rounds appear in the table above as they complete.
+            </p>
+          </div>
 
           <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setDialogOpen(false)}
-              disabled={submitting}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              form="start-round-form"
-              disabled={submitting}
-            >
-              {submitting ? (
-                <>
-                  <Loader2 className="mr-2 size-4 animate-spin" />
-                  Round starting…
-                </>
-              ) : (
-                "Start round"
-              )}
+            <Button variant="outline" onClick={() => setDialogOpen(false)}>
+              Close
             </Button>
           </DialogFooter>
         </DialogContent>

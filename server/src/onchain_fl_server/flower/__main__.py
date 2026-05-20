@@ -1,13 +1,14 @@
 """CLI entry point for the Flower server.
 
 Usage:
-    python -m onchain_fl_server.flower --model-id 1 --num-rounds 10
+    python -m onchain_fl_server.flower --model-id 0 --num-rounds 50
 """
 
 import argparse
-import os
 
 import flwr as flw
+
+from onchain_fl_server.flower.strategy import PoTFedAvg
 
 
 def main() -> None:
@@ -19,15 +20,19 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=8080, help="Server bind port")
     args = parser.parse_args()
 
-    os.environ["MODEL_ID"] = str(args.model_id)
-    os.environ["NUM_ROUNDS"] = str(args.num_rounds)
-    os.environ["MIN_FIT_CLIENTS"] = str(args.min_clients)
-    os.environ["MIN_AVAILABLE_CLIENTS"] = str(args.min_clients)
+    strategy = PoTFedAvg(
+        model_id=args.model_id,
+        min_fit_clients=args.min_clients,
+        min_available_clients=args.min_clients,
+        min_evaluate_clients=args.min_clients,
+        fraction_fit=1.0,
+        fraction_evaluate=1.0,
+    )
 
-    server_address = f"{args.host}:{args.port}"
     flw.server.start_server(
-        server_address=server_address,
+        server_address=f"{args.host}:{args.port}",
         config=flw.server.ServerConfig(num_rounds=args.num_rounds),
+        strategy=strategy,
     )
 
 
