@@ -160,7 +160,11 @@ dev-client: ## Start a single hospital client daemon (requires CLIENT_PRIVATE_KE
 	$(call require_env,DATASET_PATH)
 	@test -f client/.venv/bin/activate \
 	  || { echo "ERROR: client/.venv not found. Run 'make setup-python' first."; exit 1; }
-	. client/.venv/bin/activate && cd client && python -m src.daemon
+	. client/.venv/bin/activate && python -m onchain_fl_client.daemon \
+	  --server-addr $${SERVER_ADDR:-localhost:8080} \
+	  --wallet-key-env CLIENT_PRIVATE_KEY \
+	  --dataset-path $${DATASET_PATH} \
+	  --model-type $${MODEL_TYPE:-resnet18}
 
 dev-services-start: ## Launch server, indexer, and frontend as background processes; PIDs written to .make-pids/
 	@mkdir -p $(PID_DIR)
